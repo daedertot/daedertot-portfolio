@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101014" />
+  <meta name="description" content="DaederTot — Roblox quality assurance tester, moderator, and event host. Explore ten game experiences and get in touch." />
+  <title>DaederTot — Games. People. Possibilities.</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page-progress" aria-hidden="true"><span></span></div>
+  <nav class="page-rail" aria-label="Jump to section">
+    <a href="#home" aria-label="Home" aria-current="location"><span>HOME</span><i aria-hidden="true"></i></a>
+    <a href="#work" aria-label="Experiences"><span>WORLDS</span><i aria-hidden="true"></i></a>
+    <a href="#about" aria-label="Profile"><span>PROFILE</span><i aria-hidden="true"></i></a>
+    <a href="#contact" aria-label="Contact"><span>CONTACT</span><i aria-hidden="true"></i></a>
+  </nav>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="DaederTot home"><span class="brand-icon" aria-hidden="true">✳</span> DaederTot<span class="brand-period">.</span></a>
+    <nav aria-label="Main navigation"><a href="#work">The work</a><a href="#about">About me</a><a href="#contact" class="nav-contact">Let's talk <span aria-hidden="true">+</span></a></nav>
+  </header>
+  <main id="main">
+    <section class="hero" id="home" aria-labelledby="hero-title">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="tiny-star">✳</span> GAMES. PEOPLE. POSSIBILITIES.</p>
+        <h1 id="hero-title" aria-label="DaederTot">DAEDER<span class="hero-name-second">TOT<span class="hero-dot">.</span></span></h1>
+        <p class="hero-description">QA tester. Moderator. Event host.<br>Ten Roblox experiences. One name.<br><strong>Welcome to my world.</strong></p>
+        <div class="hero-actions"><a href="#work" class="button button-lime">Explore my work <span aria-hidden="true">✳</span></a><a href="#contact" class="text-link">Get in touch</a></div>
+        <div class="hero-signature"><span class="signature-line"></span><span>ROBLOX / <strong>DAEDERTOTT</strong></span></div>
+      </div>
+      <div class="hero-art">
+        <div class="orbit orbit-one" aria-hidden="true"></div><div class="orbit orbit-two" aria-hidden="true"></div>
+        <span class="art-label">PLAYER ID / DAEDERTOTT</span>
+        <div id="avatar-stage" aria-label="DaederTot avatar with interactive particles"></div>
+      </div>
+      <div class="hero-bottom"><span>DAEDERTOT / THE PORTFOLIO</span><a href="#work">SCROLL TO EXPLORE <span class="scroll-indicator" aria-hidden="true"></span></a><span>PLAY. TEST. CONNECT.</span></div>
+    </section>
+    <section class="world-portal" aria-label="Enter my Roblox world">
+      <div class="portal-shell">
+        <div class="portal-window"><div class="portal-images" aria-hidden="true"><img src="./assets/games/garden-tower-defense.webp" alt="" loading="lazy"><img src="./assets/games/ride-a-dino.webp" alt="" loading="lazy"><img src="./assets/games/throw-food-for-animals.webp" alt="" loading="lazy"><img src="./assets/games/ragdoll-soccer.webp" alt="" loading="lazy"></div><div class="portal-vignette"></div></div>
+        <div class="portal-caption"><span class="eyebrow">A FEW WORLDS YOU MIGHT KNOW</span><p>COME ON <em>IN.</em></p><a href="#work" class="portal-link">Explore the lineup <span aria-hidden="true">✳</span></a></div>
+        <span class="portal-corner portal-corner-tl" aria-hidden="true"></span><span class="portal-corner portal-corner-br" aria-hidden="true"></span>
+      </div>
+    </section>
+    <section id="work" class="work-section section-pad">
+      <div class="section-heading reveal"><div><p class="eyebrow">MY EXPERIENCE</p><h2>TEN WORLDS.<br><em>TAKE A LOOK.</em></h2></div><p>These are the games I’m part of.<br>Spin the gallery. Pick a world. Get to know my work.</p></div>
+      <div class="gallery-wrap reveal">
+        <div class="gallery-top"><span class="pill">EXPERIENCE SELECTOR</span><div class="gallery-tools"><span class="drag-hint">DRAG TO EXPLORE <span aria-hidden="true">↔</span></span><button class="surprise-game" type="button" aria-label="Pick a random experience"><span aria-hidden="true">✧</span> Surprise me</button></div></div>
+        <div id="game-carousel" class="game-carousel" role="region" aria-roledescription="carousel" aria-label="Game experiences" tabindex="0"><div id="carousel-track" class="carousel-track"></div></div>
+        <div class="gallery-bottom"><div id="active-game" aria-live="polite"></div><div class="gallery-controls"><button id="prev-game" aria-label="Previous game">‹</button><span id="game-position">1 / 10</span><button id="next-game" aria-label="Next game">›</button></div></div><div class="gallery-progress"></div>
+      </div>
+      <section id="experience-detail" class="experience-detail reveal" aria-label="Selected experience details"></section>
+    </section>
+<section id="about" class="dt-profile section-pad" aria-labelledby="dt-profile-title">
+  <div class="dt-profile-layout">
+    <article class="dt-player-pass" aria-label="DaederTot player profile">
+      <div class="dt-pass-topline"><span>PLAYER PROFILE</span><span aria-hidden="true">DT / ✳</span></div>
+      <div class="dt-pass-portrait">
+        <div class="dt-pass-orbit" aria-hidden="true"></div>
+        <span class="dt-pass-monogram" aria-hidden="true">DT</span>
+        <img src="./assets/avatar/portrait.png" alt="DaederTot’s white-haired Roblox avatar in a black outfit" width="420" height="420" loading="lazy" decoding="async">
+        <span class="dt-pass-spark" aria-hidden="true">✳</span>
+      </div>
+      <div class="dt-pass-identity">
+        <p class="dt-pass-name">DaederTot<span aria-hidden="true">.</span></p>
+        <p class="dt-pass-caption">One player. A few different usernames.</p>
+        <dl class="dt-pass-handles">
+          <div><dt>ROBLOX</dt><dd><a href="https://www.roblox.com/users/4571553498/profile" target="_blank" rel="noopener noreferrer">DaederTott<span class="dt-pass-link-note">View profile</span></a></dd></div>
+          <div><dt>DISCORD</dt><dd>daedertot</dd></div>
+        </dl>
+      </div>
+      <div class="dt-pass-bottomline" aria-hidden="true"><span class="dt-pass-bars"></span><span>THE SAME DAEDERTOT.</span><span>✳</span></div>
+    </article>
+
+    <div class="dt-profile-copy">
+      <p class="dt-profile-eyebrow"><span aria-hidden="true"></span>A LITTLE ABOUT ME</p>
+      <h2 id="dt-profile-title">HEY, I’M<br><span>DAEDERTOT.</span></h2>
+      <p class="dt-profile-intro">I work across ten Roblox experiences — testing games, supporting their communities, and bringing players together.</p>
+
+      <div class="dt-profile-roles" aria-label="My roles">
+        <article class="dt-profile-role">
+          <span class="dt-role-symbol" aria-hidden="true">⌕</span>
+          <div><h3>Quality assurance</h3><p>QA tester across all ten experiences in my lineup.</p></div>
+        </article>
+        <article class="dt-profile-role">
+          <span class="dt-role-symbol" aria-hidden="true">◈</span>
+          <div><h3>Moderation</h3><p>Official moderator for Garden Tower Defense and Ride a Dino.</p></div>
+        </article>
+        <article class="dt-profile-role">
+          <span class="dt-role-symbol" aria-hidden="true">✳</span>
+          <div><h3>Event hosting</h3><p>Hosting events for those same two communities.</p></div>
+        </article>
+      </div>
+      <a class="dt-profile-contact" href="#contact">Let’s connect<span aria-hidden="true">+</span></a>
+    </div>
+  </div>
+</section>
+    <section id="contact" class="contact-section section-pad">
+      <div class="contact-orb" aria-hidden="true">✳</div><p class="eyebrow reveal">MY DMS ARE OPEN.</p><h2 class="reveal">NEXT UP?<br><em>LET’S TALK.</em></h2>
+      <div class="contact-bottom reveal"><p>Have a game, a community, or a new opportunity?<br>I’d love to hear about it.</p><div class="contact-links"><a class="email-link" href="mailto:horizonmc23@gmail.com">horizonmc23@gmail.com</a><button id="copy-discord" class="discord-link" aria-label="Copy Discord username daedertot"><span>DISCORD</span> daedertot <span class="copy-label">COPY +</span></button></div></div>
+    </section>
+  </main>
+  <footer><a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">✳</span> DaederTot.</a><span>© <span id="year">2026</span> DaederTot. Built with a player’s perspective.</span><a href="#home">Back to top</a></footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

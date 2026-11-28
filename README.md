@@ -1,2 +1,57 @@
-# daedertot-portfolio
-DaederTot — Roblox QA, moderation, and events. Interactive portfolio website.
+# DaederTot portfolio
+
+A custom Roblox portfolio for **DaederTot**, featuring game artwork, experience and roles, an interactive particle portrait, and direct contact options. Built with Vite and Three.js as a static website suitable for GitHub Pages.
+
+## Run locally
+
+Use Node.js 22.13 or newer and pnpm 11.25.0.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Create and preview the production build:
+
+```sh
+pnpm build
+pnpm preview
+```
+
+The production files are written to `dist/`. Vite's relative base (`./`) allows the build to work under a GitHub Pages repository path or at a domain root.
+
+## Publish with GitHub Pages
+
+1. Push this project to the `main` branch of a public GitHub repository.
+2. Open **Settings → Pages** and choose **GitHub Actions** as the source.
+3. The included `.github/workflows/deploy.yml` builds and deploys the site on pushes to `main`. It can also be run manually from the Actions tab.
+4. Use the URL returned by the successful deployment. No production URL is assumed by this source project.
+
+No server, database, API key, or repository secret is required. Contact links use `mailto:` and public profile links; the site does not collect contact-form submissions.
+
+## Content and assets
+
+- Brand: **DaederTot**
+- Business email: **horizonmc23@gmail.com**
+- Discord username: **daedertot**
+- Roblox username: **DaederTott**
+- Experience and roles are based on the supplied screenshots. Clean a Beach is intentionally excluded.
+- Game artwork is official Roblox thumbnail artwork downloaded on November 28, 2026. Source URLs and game IDs are recorded in `games-research.json`. Optimized WebP versions are in `public/assets/games/`.
+- Avatar reference images were supplied by the portfolio owner. The avatar uses the official transparent portrait, with cursor-reactive particle displacement. No reconstructed model or alternate-view selector is used.
+
+Game names and artwork remain the property of their respective creators. This is DaederTot's personal portfolio, not an official Roblox website.
+
+## Updating the site
+
+Edit the source content and styling, run `pnpm build`, and push to `main`. Keep the lockfile committed for repeatable deployment. Do not commit `node_modules/` or the generated `dist/` directory.
+
+## Interaction design
+
+- Original avatar portrait with a precise cursor vortex, directional particle glints, and spring return.
+- Continuous cylinder carousel with drag momentum and spring snapping; keyboard and touch controls.
+- “Surprise me” picks a different experience using the same animated gallery.
+- Compact role and player-count panel updates with the selected game, replacing the duplicate full lineup.
+- Scroll-driven expanding image reveal, parallax artwork, and a personal player card.
+- Scroll choreography reveals heading lines, separates the hero layers, and brings sections into view. A slim progress bar and desktop section navigation track the page.
+- The profile card has pointer-responsive holographic sheen; key controls have restrained magnetic and press feedback.
+- Reduced-motion preferences disable optional motion; the avatar falls back to its portrait if graphics acceleration is unavailable.
