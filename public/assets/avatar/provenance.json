@@ -1,0 +1,11 @@
+{
+  "robloxUsername": "DaederTott",
+  "robloxUserId": 4571553498,
+  "profileUrl": "https://www.roblox.com/users/4571553498/profile",
+  "portraitSource": "https://tr.rbxcdn.com/30DAY-Avatar-B22043940066C4156F5AE3F46FFEC226-Png/720/720/Avatar/Png/noFilter",
+  "portraitEndpoint": "https://thumbnails.roblox.com/v1/users/avatar?userIds=4571553498&size=720x720&format=Png&isCircular=false",
+  "referenceImages": "Four avatar screenshots supplied by the user; front.png, left.png, back.png, right.png",
+  "presentation": "Official transparent avatar portrait with interactive image-colored particle disintegration and reformation. No reconstructed 3D model or alternate views are displayed.",
+  "modelRetrievalLimitation": "Roblox's avatar-3d endpoint returned HTTP 401. Official Roblox documentation requires authenticated 3D thumbnail access since March 23, 2026.",
+  "authenticationChangeSource": "https://devforum.roblox.com/t/upcoming-breaking-change-preventing-logged-out-users-from-viewing-3d-thumbnails/4435303"
+}
