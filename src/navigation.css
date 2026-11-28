@@ -1,0 +1,17 @@
+.page-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;pointer-events:none}
+.page-progress>span{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--violet),var(--lime));box-shadow:0 0 12px #d8ff7470;transform:scaleX(0);transform-origin:left}
+.page-rail{position:fixed;right:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3px;z-index:20}
+.page-rail>a{width:38px;height:38px;display:flex;align-items:center;justify-content:center;position:relative;border-radius:50%}
+.page-rail i{display:block;width:5px;height:5px;background:#9d91b3;border-radius:50%;transition:box-shadow .3s,background .3s,transform .3s}
+.page-rail a[aria-current] i{background:var(--lime);box-shadow:0 0 0 5px #d8ff7417,0 0 20px #d8ff7430;transform:scale(1.25)}
+.page-rail span{position:absolute;right:37px;top:50%;transform:translate(5px,-50%);font-size:10px;letter-spacing:1.8px;color:#e3ddec;background:#17131fe8;padding:7px 10px;border:1px solid #b99aff29;border-radius:4px;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s}
+.page-rail a:hover span,.page-rail a:focus-visible span{opacity:1;transform:translate(0,-50%)}
+.gallery-tools{display:flex;align-items:center;gap:27px}
+.surprise-game{background:#b99aff0c;border:1px solid #b99aff30;border-radius:25px;color:#e8dff5;font-size:12px;display:inline-flex;align-items:center;gap:9px;padding:8px 13px;transition:background .2s,border-color .2s}
+.surprise-game>span{font-size:21px;line-height:1;color:var(--lime);display:block;transition:transform .45s}
+.surprise-game:hover{background:#b99aff1a;border-color:#b99aff77}
+.surprise-game:hover>span{transform:rotate(120deg)}
+.surprise-game:active{background:#b99aff2a}
+@media(max-width:1100px){.page-rail{display:none}}
+@media(max-width:760px){.gallery-tools .drag-hint{display:none}.gallery-tools{gap:0}.surprise-game{font-size:10px;padding:7px 10px;gap:6px}.surprise-game>span{font-size:17px}.page-progress{height:2px}}
+@media(prefers-reduced-motion:reduce){.page-rail i,.page-rail span,.surprise-game>span{transition:none}.surprise-game:hover>span{transform:none}}

@@ -1,0 +1,138 @@
+/* The profile is a quiet, personal interlude between the lineup and contact. */
+.dt-profile {
+  position: relative;
+  isolation: isolate;
+  background: #121216;
+  border-top: 1px solid #ffffff12;
+  border-bottom: 1px solid #ffffff12;
+  overflow: hidden;
+}
+.dt-profile::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 650px;
+  height: 650px;
+  left: -280px;
+  top: -160px;
+  border: 1px solid #b99aff0b;
+  border-radius: 50%;
+  box-shadow: 0 0 0 75px #b99aff03, 0 0 0 150px #b99aff02;
+  pointer-events: none;
+}
+.dt-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(310px, .88fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: clamp(55px, 8vw, 135px);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.dt-player-pass {
+  position: relative;
+  max-width: 440px;
+  width: 100%;
+  justify-self: center;
+  background: #1b1a20;
+  border: 1px solid #c7b5e92b;
+  border-radius: 18px;
+  box-shadow: 0 22px 65px #0003, 9px 9px 0 -1px #121216, 9px 9px 0 0 #b99aff24;
+  overflow: hidden;
+}
+.dt-pass-topline,
+.dt-pass-bottomline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #a59cae;
+  font-size: 9px;
+  letter-spacing: 1.7px;
+}
+.dt-pass-topline { padding: 20px 25px; border-bottom: 1px solid #ffffff0b; }
+.dt-pass-topline span:last-child { color: #c7b0ed; }
+.dt-pass-portrait {
+  height: 230px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 70%, #ad88e81c, transparent 65%);
+}
+.dt-pass-portrait::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 50px;
+  background: linear-gradient(transparent, #1b1a20);
+  pointer-events: none;
+}
+.dt-pass-portrait img { position: relative; height: 305px; width: 305px; object-fit: contain; object-position: center top; margin-top: 10px; z-index: 1; }
+.dt-pass-orbit {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  top: 28px;
+  border-radius: 50%;
+  border: 1px solid #c1a1ec26;
+  box-shadow: 0 0 0 25px #c1a1ec05;
+}
+.dt-pass-orbit::before,
+.dt-pass-orbit::after { content: ''; position: absolute; background: #b99aff; width: 4px; height: 4px; border-radius: 50%; }
+.dt-pass-orbit::before { left: 8px; top: 71px; }
+.dt-pass-orbit::after { right: 13px; bottom: 64px; opacity: .5; }
+.dt-pass-monogram { position: absolute; left: 21px; bottom: 5px; font: 600 110px/.9 var(--heading); color: #ffffff03; -webkit-text-stroke: 1px #ffffff0b; letter-spacing: -4px; }
+.dt-pass-spark { position: absolute; right: 27px; top: 26px; color: #c5ade8; font-size: 27px; transform: rotate(10deg); }
+.dt-pass-identity { position: relative; z-index: 2; padding: 4px 27px 0; }
+.dt-pass-name { margin: 0; color: var(--ink); font-family: var(--heading); font-size: 48px; font-weight: 600; line-height: 1.1; letter-spacing: -.6px; }
+.dt-pass-name > span { color: var(--violet); }
+.dt-pass-caption { margin: 7px 0 23px; color: #a39da9; font-size: 13px; line-height: 1.7; }
+.dt-pass-handles { margin: 0; }
+.dt-pass-handles > div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 13px 0; border-top: 1px solid #ffffff12; }
+.dt-pass-handles dt { color: #9b92a6; font-size: 11px; letter-spacing: 1.3px; }
+.dt-pass-handles dd { margin: 0; color: #e4dfea; font-size: 16px; }
+.dt-pass-handles a { display: flex; flex-wrap: wrap; gap: 8px 15px; align-items: baseline; justify-content: space-between; text-decoration: none; }
+.dt-pass-handles a:hover { color: var(--violet); }
+.dt-pass-link-note { font-size: 12px; color: #b1a2c4; text-decoration: underline; text-underline-offset: 4px; }
+.dt-pass-bottomline { margin-top: 12px; padding: 17px 27px; border-top: 1px dashed #c2b4d12b; font-size: 7px; letter-spacing: 1.3px; }
+.dt-pass-bottomline > span:last-child { color: var(--violet); font-size: 18px; }
+.dt-pass-bars { width: 62px; height: 17px; background: repeating-linear-gradient(90deg, #c8b6df7a 0 1px, transparent 1px 3px, #c8b6df7a 3px 5px, transparent 5px 7px, #c8b6df7a 7px 8px, transparent 8px 12px); }
+.dt-profile-eyebrow { display: flex; align-items: center; gap: 11px; margin: 0 0 22px; color: #b6a7ca; font-size: 10px; font-weight: 600; letter-spacing: 2px; }
+.dt-profile-eyebrow > span { width: 20px; height: 1px; background: #b99aff; }
+.dt-profile-copy h2 { margin: 0 0 24px; font-family: var(--heading); font-size: clamp(64px, 6.8vw, 96px); line-height: .93; letter-spacing: -1px; font-weight: 600; color: var(--ink); }
+.dt-profile-copy h2 > span { color: #c7afea; }
+.dt-profile-intro { max-width: 470px; margin: 0 0 30px; font-size: 16px; line-height: 1.9; color: #aaa4b2; }
+.dt-profile-roles { border-top: 1px solid #ffffff14; }
+.dt-profile-role { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 14px; padding: 18px 0; border-bottom: 1px solid #ffffff14; }
+.dt-role-symbol { display: grid; place-items: center; width: 33px; height: 36px; color: #c4ade3; font-size: 26px; line-height: 1; }
+.dt-profile-role h3 { margin: 0 0 5px; font-family: var(--body); font-weight: 600; font-size: 16px; line-height: 1.4; letter-spacing: 0; color: #ede8f2; }
+.dt-profile-role p { margin: 0; color: #aaa2b3; font-size: 14px; line-height: 1.7; }
+.dt-profile-contact { display: inline-flex; align-items: center; gap: 27px; padding: 18px 0 7px; margin-top: 6px; color: #e9dff5; font-size: 14px; text-decoration: none; }
+.dt-profile-contact > span { color: #b99aff; font-size: 22px; transition: transform .25s ease; }
+.dt-profile-contact:hover > span { transform: rotate(90deg); }
+.dt-profile-contact:hover { color: #c7afea; }
+@media (max-width: 1000px) {
+  .dt-profile-layout { gap: 45px; grid-template-columns: minmax(290px, .9fr) minmax(0, 1fr); }
+  .dt-profile-copy h2 { font-size: clamp(58px, 7.2vw, 75px); }
+  .dt-profile-intro { margin-bottom: 22px; }
+  .dt-profile-role { gap: 10px; padding: 15px 0; }
+}
+@media (max-width: 760px) {
+  .dt-profile-layout { grid-template-columns: 1fr; gap: 45px; max-width: 480px; }
+  .dt-profile-copy { grid-row: 1; }
+  .dt-profile-copy h2 { font-size: clamp(65px, 13vw, 88px); }
+  .dt-profile-role { padding: 17px 0; }
+  .dt-player-pass { max-width: 400px; }
+}
+@media (max-width: 380px) {
+  .dt-profile-copy h2 { font-size: 59px; }
+  .dt-pass-identity { padding-left: 20px; padding-right: 20px; }
+  .dt-pass-topline, .dt-pass-bottomline { padding-left: 20px; padding-right: 20px; }
+  .dt-pass-handles > div { grid-template-columns: 66px minmax(0, 1fr); gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-profile-contact > span { transition: none; }
+  .dt-profile-contact:hover > span { transform: none; }
+}

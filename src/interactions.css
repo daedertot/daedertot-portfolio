@@ -1,0 +1,63 @@
+/* Local effects only: the portrait, links, and native pointer remain untouched. */
+.dt-holographic-card {
+  transform: perspective(1100px) rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg));
+  transform-origin: center;
+  isolation: isolate;
+}
+.dt-holographic-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--holo-strength, 0);
+  background-image:
+    radial-gradient(ellipse at var(--holo-x, 50%) var(--holo-y, 50%), #eee4ff30, #c5b0ef09 37%, transparent 68%),
+    linear-gradient(120deg, transparent 18%, #b1a0f51a 33%, #b9f7e423 40%, #f4e4ff2b 44%, #c2a3f71c 49%, transparent 67%);
+  background-size: 100% 100%, 220% 220%;
+  background-position: center, var(--holo-x, 50%) var(--holo-y, 50%);
+  mix-blend-mode: screen;
+  box-shadow: inset 0 0 0 1px #e3d4ff3b;
+}
+.dt-holographic-card.dt-interaction-moving { will-change: transform; }
+.dt-holographic-card:focus-within { border-color: #c7b5e970; }
+
+.dt-interaction-control {
+  translate: var(--magnet-x, 0px) var(--magnet-y, 0px);
+  scale: 1;
+  transition: scale .16s cubic-bezier(.2,.8,.2,1), background-color .22s ease, border-color .22s ease, color .22s ease, box-shadow .22s ease;
+}
+.dt-interaction-control.dt-interaction-moving { will-change: translate; }
+.dt-interaction-control.dt-is-pressed,
+.dt-interaction-control:active { scale: .965; transition-duration: .1s; }
+/* A reveal owns translate; add press easing without shortening its entrance. */
+.dt-scroll-ready .dt-interaction-control.dt-scene-enter {
+  transition: opacity .8s ease var(--scene-delay, 0ms), translate 1s cubic-bezier(.16, 1, .3, 1) var(--scene-delay, 0ms), scale .16s cubic-bezier(.2,.8,.2,1), color .22s ease, box-shadow .22s ease;
+}
+/* Magnetic movement replaces the older, separate vertical hover hop. */
+.button-lime.dt-interaction-control:hover { transform: none; }
+.nav-contact.dt-interaction-control:hover,
+.portal-link.dt-interaction-control:hover,
+.assignment-links a.dt-interaction-control:hover,
+.surprise-game.dt-interaction-control:hover {
+  border-color: #c5afe681;
+  box-shadow: 0 7px 23px #b99aff12, inset 0 0 0 1px #e5d3ff0c;
+}
+.dt-profile-contact.dt-interaction-control:hover { color: #dac5f5; }
+#copy-discord.dt-interaction-control:hover { color: #dfcef5; }
+#copy-discord.dt-interaction-control:hover .copy-label { color: #edffbd; }
+
+@media (hover: none), (pointer: coarse) {
+  .dt-holographic-card { transform: none; }
+  .dt-holographic-card::after { display: none; }
+  .dt-interaction-control { translate: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-holographic-card { transform: none !important; }
+  .dt-holographic-card::after { display: none; }
+  .dt-interaction-control,
+  .dt-interaction-control.dt-is-pressed,
+  .dt-interaction-control:active { translate: none !important; scale: 1 !important; transition: none; }
+  .dt-scroll-ready .dt-interaction-control.dt-scene-enter { transition: none; }
+}
