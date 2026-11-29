@@ -12,6 +12,8 @@ import { mountScrollScenes } from './scroll-scenes.js';
 import { mountInteractions } from './interactions.js';
 import research from '../games-research.json';
 import { mountAvatar } from './avatar.js';
+import './mobile.css';
+import './mobile-gallery.css';
 
 const roleData = {
  'garden-tower-defense': {ccu:'5K', roles:['Official Moderator','Quality Assurance Tester','Event Host'], past:['Value Team','Wiki Team','Ex Discord Helper'], invite:'5cBMBbFbFE'},

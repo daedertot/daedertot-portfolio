@@ -9,6 +9,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
   if (!carousel || !track || !games.length) return () => {};
 
   const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  const phoneQuery = matchMedia('(max-width: 760px)');
   const abort = new AbortController();
   const listen = (element, name, fn, options = {}) => element?.addEventListener(name, fn, { ...options, signal: abort.signal });
   const escape = text => String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -30,6 +31,10 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
   style.textContent = `.game-carousel.is-dragging,.game-carousel.is-dragging .game-card{cursor:grabbing!important}.game-carousel.is-dragging .game-card{user-select:none}.gallery-progress{display:flex;gap:5px;align-items:center;justify-content:center}.gallery-progress button{width:20px;height:24px;background:none;border:0;padding:10px 0;cursor:pointer}.gallery-progress button:before{content:'';display:block;height:3px;background:#ffffff29;border-radius:3px;transition:background .2s,transform .2s}.gallery-progress button[aria-current=true]:before{background:var(--lime,#d8ff74);transform:scaleY(1.4)}.gallery-progress button:hover:before{background:var(--violet,#b99aff)}.game-carousel .game-card{backface-visibility:hidden;-webkit-backface-visibility:hidden}.gallery-wrap[data-dragging=true] .drag-hint{color:var(--lime,#d8ff74)}`;
   carousel.append(style);
   const gallery = carousel.closest('.gallery-wrap');
+  const swipeHint = document.createElement('p');
+  swipeHint.className = 'mobile-swipe-hint';
+  swipeHint.textContent = 'Swipe to explore';
+  carousel.before(swipeHint);
   const progress = gallery?.querySelector('.gallery-progress');
   if (progress) {
     progress.setAttribute('role', 'group');
@@ -59,8 +64,9 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
   }
 
   function render() {
-    const mobile = window.innerWidth < 761;
-    const radius = mobile ? 500 : 740;
+    const mobile = phoneQuery.matches;
+    // The cylinder follows its phone container so adjacent worlds stay in view.
+    const radius = mobile ? Math.max(210, width * .8) : 740;
     const liveIndex = wrap(Math.round(position));
     cards.forEach((card, index) => {
       const diff = distance(index, position);
@@ -177,7 +183,9 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     if (pointer.intent !== 'horizontal') return;
     if (event.cancelable) event.preventDefault();
     const now = performance.now();
-    const pixelsPerCard = Math.min(420, Math.max(260, width * .36));
+    const pixelsPerCard = phoneQuery.matches
+      ? clamp(width * .72, 180, 320)
+      : Math.min(420, Math.max(260, width * .36));
     const elapsed = Math.max(8, now - pointer.lastTime) / 1000;
     const instantVelocity = -(event.clientX - pointer.lastX) / pixelsPerCard / elapsed;
     pointer.velocity = pointer.velocity * .38 + clamp(instantVelocity, -12, 12) * .62;
@@ -208,11 +216,19 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
   listen(window, 'pointercancel', event => release(event, true));
   listen(carousel, 'lostpointercapture', event => release(event, true));
   listen(window, 'blur', () => { if (pointer) release({ pointerId: pointer.id }, true); });
-  const resize = new ResizeObserver(() => { width = carousel.clientWidth; render(); });
+  function measure() {
+    width = carousel.clientWidth;
+    const cardWidth = Math.min(440, width * .84);
+    carousel.style.setProperty('--phone-card-width', `${cardWidth}px`);
+    carousel.style.setProperty('--phone-carousel-height', `${cardWidth * 9 / 16 + 52}px`);
+    render();
+  }
+  const resize = new ResizeObserver(measure);
   resize.observe(carousel);
+  listen(phoneQuery, 'change', measure);
   listen(reduceQuery, 'change', () => wake());
 
-  render();
+  measure();
   commitSelection(0);
   return () => {
     disposed = true;
@@ -220,6 +236,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     abort.abort();
     resize.disconnect();
     style.remove();
+    swipeHint.remove();
     carousel.classList.remove('is-dragging');
     gallery?.removeAttribute('data-dragging');
   };

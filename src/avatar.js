@@ -5,6 +5,7 @@ import * as THREE from 'three';
 export function mountAvatar(container, { onReady } = {}) {
   const src = `${import.meta.env.BASE_URL}assets/avatar/portrait.png`;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touchLayout = matchMedia('(max-width: 760px), (pointer: coarse)');
   const events = new AbortController();
   const shell = document.createElement('div');
   shell.className = 'portrait-avatar';
@@ -13,6 +14,13 @@ export function mountAvatar(container, { onReady } = {}) {
   const style = document.createElement('style');
   style.textContent = `.portrait-avatar{position:relative;width:100%;height:100%;min-height:360px;isolation:isolate}.portrait-surface{position:absolute;inset:0 0 52px;touch-action:pan-y}.portrait-fallback{display:block;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none;transition:opacity .15s}.portrait-surface canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}.portrait-bottom{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:24px;white-space:nowrap}.portrait-hint{font-size:10px;letter-spacing:2px;color:#a9a1b6}.portrait-hint:before{content:'';display:inline-block;width:17px;height:1px;vertical-align:middle;background:#b99aff;margin-right:10px}.portrait-scatter{border:1px solid #b99aff45;border-radius:30px;color:#e5d8fa;background:#231b30b8;padding:11px 17px;font:600 12px var(--body,Arial,sans-serif);cursor:pointer;transition:background .2s,border-color .2s}.portrait-scatter:hover{background:#38264e;border-color:#b99aff}.portrait-scatter span{color:#d8ff74;padding-left:12px}.portrait-scatter:focus-visible{outline:2px solid #d8ff74;outline-offset:4px}@media(max-width:760px){.portrait-bottom{gap:15px}.portrait-hint{font-size:9px;letter-spacing:1.3px}}`;
   shell.append(style); container.append(shell);
+  const updateHint = () => {
+    if (!reduced && shell.querySelector('.portrait-scatter')) {
+      shell.querySelector('.portrait-hint').textContent = touchLayout.matches ? 'TAP TO DISTORT' : 'MOVE OVER ME';
+    }
+  };
+  updateHint();
+  touchLayout.addEventListener('change', updateHint, { signal: events.signal });
   const surface = shell.querySelector('.portrait-surface');
   const fallback = shell.querySelector('.portrait-fallback');
   let alive = true, frame = 0, ro, io, renderer, resources = [];

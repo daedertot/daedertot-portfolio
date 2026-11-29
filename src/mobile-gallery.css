@@ -1,0 +1,149 @@
+/* A phone-sized gallery: readable titles, visible neighbouring worlds, easy taps. */
+.mobile-swipe-hint { display: none; }
+
+@media (max-width: 760px) {
+  .gallery-wrap { border-radius: 18px; }
+  .gallery-top { padding: 16px 16px 0; gap: 12px; }
+  .gallery-top .pill {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 10.5px;
+    line-height: 1.6;
+    letter-spacing: 1.1px;
+    color: #cec5db;
+  }
+  .gallery-tools { flex-shrink: 0; }
+  .gallery-tools .surprise-game {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .gallery-tools .surprise-game > span { font-size: 19px; }
+  .mobile-swipe-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 5px 16px 0;
+    color: #a99db9;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .mobile-swipe-hint::before {
+    content: '';
+    width: 22px;
+    height: 3px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #b99aff33, #b99aff);
+  }
+  .game-carousel {
+    height: var(--phone-carousel-height, 215px);
+    perspective: 800px;
+  }
+  .game-carousel .game-card {
+    width: var(--phone-card-width, 84%);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    top: 22px;
+    border-radius: 12px;
+  }
+  .game-card .card-label {
+    bottom: 12px;
+    left: 13px;
+    right: 13px;
+    font-size: 11px;
+    line-height: 1.45;
+    text-align: left;
+    letter-spacing: .4px;
+  }
+  .gallery-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 0 18px 4px;
+    min-height: 0;
+  }
+  #active-game { min-width: 0; }
+  .active-game-title {
+    max-width: none;
+    min-height: 2.2em;
+    margin: 0;
+    font-size: clamp(26px, 7.2vw, 34px);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .active-game-roles { display: none; }
+  .gallery-controls {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .gallery-controls button {
+    width: 46px;
+    height: 46px;
+    font-size: 30px;
+    background: #ffffff05;
+    border-color: #c6abe14d;
+  }
+  #game-position { font-size: 13px; letter-spacing: 1px; }
+  .gallery-wrap .gallery-progress {
+    width: calc(100% - 24px);
+    height: 44px;
+    margin: 1px 12px 8px;
+    gap: 0;
+  }
+  .gallery-wrap .gallery-progress button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: 44px;
+    padding: 20px 3px;
+    border-radius: 5px;
+  }
+  .gallery-wrap .gallery-progress button::before { height: 3px; }
+
+  .experience-detail {
+    margin-top: 14px;
+    min-height: 0;
+    border-radius: 18px;
+  }
+  .experience-detail-content {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px 18px;
+    gap: 22px;
+  }
+  .detail-kicker { margin-bottom: 14px; font-size: 11px; letter-spacing: 1.3px; }
+  .assignment-roles { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .assignment-roles > span { font-size: 15px; line-height: 1.5; }
+  .assignment-roles i { width: 22px; text-align: center; font-size: 23px; }
+  .assignment-past { margin: 15px 0 18px; font-size: 12px; line-height: 1.7; }
+  .assignment-links { display: grid; grid-template-columns: 1fr; gap: 9px; }
+  .assignment-links a {
+    min-height: 46px;
+    justify-content: space-between;
+    padding: 12px 14px;
+    font-size: 14px;
+    border-radius: 8px;
+  }
+  .experience-scale {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-left: 0;
+    border-top: 1px solid #ffffff15;
+    padding: 20px 0 0;
+  }
+  .experience-scale .detail-kicker { display: none; }
+  .experience-scale > div { gap: 18px; }
+  .experience-scale strong { font-size: 56px; }
+  .experience-scale > div > span { font-size: 12px; line-height: 1.5; }
+  .experience-scale small { font-size: 11px; margin-top: 12px; }
+}
+
+@media (min-width: 400px) and (max-width: 760px) {
+  .assignment-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .assignment-links a { gap: 8px; font-size: 12px; padding-inline: 11px; }
+}
