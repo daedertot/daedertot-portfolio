@@ -21,6 +21,7 @@
   .hero .orbit-one::before { left: 10px; top: 44px; font-size: 21px; }
   .hero .portrait-avatar { min-height: 0; }
   .hero .portrait-surface { inset: 0 0 50px; }
+  .hero .portrait-avatar--static .portrait-surface { inset: 0; }
   .hero .portrait-bottom { bottom: 0; gap: 12px; width: 100%; justify-content: center; }
   .hero .portrait-hint { font-size: 11px; letter-spacing: 1px; }
   .hero .portrait-hint::before { display: none; }
@@ -38,7 +39,7 @@
   .world-portal { padding: 8px 14px 0; }
   .portal-shell { height: 260px; border-radius: 16px; }
   .portal-caption .eyebrow { font-size: 11px; letter-spacing: 1.2px; margin-bottom: 12px; }
-  .portal-caption p { font-size: clamp(3.4rem, 15vw, 5rem); margin-bottom: 20px; }
+  .portal-caption p { font-size: clamp(3.4rem, 15vw, 5rem); margin-bottom: 0; }
   .portal-link { min-height: 48px; font-size: 14px; }
   .portal-corner { display: none; }
   .section-heading { margin-bottom: 25px; }

@@ -20,7 +20,7 @@
 .portal-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#0b081250,#0c071d85,#0b081230),linear-gradient(transparent,#0c081d70);box-shadow:inset 0 0 110px #10101480}
 .portal-caption{text-align:center;position:relative;color:#fff;padding:20px;will-change:opacity,transform}
 .portal-caption .eyebrow{font-size:11px;letter-spacing:2.6px;display:block;color:#e6dfef;margin-bottom:18px}
-.portal-caption p{font-family:var(--heading);font-size:clamp(65px,7vw,105px);font-weight:600;letter-spacing:-1px;margin:0 0 25px;line-height:1}
+.portal-caption p{font-family:var(--heading);font-size:clamp(65px,7vw,105px);font-weight:600;letter-spacing:-1px;margin:0;line-height:1}
 .portal-caption em{font-style:normal;color:var(--lime)}
 .portal-link{display:inline-flex;gap:28px;align-items:center;font-size:13px;background:#10101480;backdrop-filter:blur(12px);border:1px solid #ffffff50;border-radius:30px;padding:12px 20px}
 .portal-link:hover{background:var(--lime);color:#101014;border-color:var(--lime)}
