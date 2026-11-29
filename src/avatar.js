@@ -4,6 +4,7 @@ import * as THREE from 'three';
 // its pixels. Undisturbed areas stay a full-resolution image, not a point cloud.
 export function mountAvatar(container, options = {}) {
   const mobile = matchMedia('(max-width: 760px)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let dispose;
   const render = () => {
     dispose?.();
@@ -11,28 +12,21 @@ export function mountAvatar(container, options = {}) {
   };
   render();
   mobile.addEventListener('change', render);
-  return () => { mobile.removeEventListener('change', render); dispose?.(); };
+  reduced.addEventListener('change', render);
+  return () => { mobile.removeEventListener('change', render); reduced.removeEventListener('change', render); dispose?.(); };
 }
 
 function mountAvatarView(container, { onReady, staticPortrait = false } = {}) {
   const src = `${import.meta.env.BASE_URL}assets/avatar/portrait.png`;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const touchLayout = matchMedia('(max-width: 760px), (pointer: coarse)');
   const events = new AbortController();
   const shell = document.createElement('div');
   shell.className = `portrait-avatar${staticPortrait ? ' portrait-avatar--static' : ''}`;
-  shell.dataset.effect = staticPortrait ? 'original-portrait' : 'portrait-particles';
-  shell.innerHTML = `<div class="portrait-surface"><img class="portrait-fallback" src="${src}" alt="DaederTot's Roblox avatar: white hair, black cat hat, and floating puppet hands" draggable="false"></div>${staticPortrait ? '' : `<div class="portrait-bottom"><span class="portrait-hint">${reduced ? 'DAEDERTOTT / ROBLOX' : 'MOVE OVER ME'}</span>${reduced ? '' : '<button class="portrait-scatter" type="button" aria-label="Scatter avatar into particles">Scatter <span aria-hidden="true">✦</span></button>'}</div>`}`;
+  shell.dataset.effect = staticPortrait || reduced ? 'original-portrait' : 'portrait-particles';
+  shell.innerHTML = `<div class="portrait-surface"><img class="portrait-fallback" src="${src}" alt="DaederTot's Roblox avatar: white hair, black cat hat, and floating puppet hands" draggable="false"></div>${staticPortrait ? '' : `<div class="portrait-bottom"><span class="portrait-hint">${reduced ? 'DAEDERTOTT / ROBLOX' : 'MOVE OVER ME'}</span></div>`}`;
   const style = document.createElement('style');
-  style.textContent = `.portrait-avatar{position:relative;width:100%;height:100%;min-height:360px;isolation:isolate}.portrait-surface{position:absolute;inset:0 0 52px;touch-action:pan-y}.portrait-fallback{display:block;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none;transition:opacity .15s}.portrait-surface canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}.portrait-bottom{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:24px;white-space:nowrap}.portrait-hint{font-size:10px;letter-spacing:2px;color:#a9a1b6}.portrait-hint:before{content:'';display:inline-block;width:17px;height:1px;vertical-align:middle;background:#b99aff;margin-right:10px}.portrait-scatter{border:1px solid #b99aff45;border-radius:30px;color:#e5d8fa;background:#231b30b8;padding:11px 17px;font:600 12px var(--body,Arial,sans-serif);cursor:pointer;transition:background .2s,border-color .2s}.portrait-scatter:hover{background:#38264e;border-color:#b99aff}.portrait-scatter span{color:#d8ff74;padding-left:12px}.portrait-scatter:focus-visible{outline:2px solid #d8ff74;outline-offset:4px}@media(max-width:760px){.portrait-bottom{gap:15px}.portrait-hint{font-size:9px;letter-spacing:1.3px}}`;
+  style.textContent = `.portrait-avatar{position:relative;width:100%;height:100%;min-height:360px;isolation:isolate}.portrait-surface{position:absolute;inset:0 0 32px;touch-action:pan-y}.portrait-fallback{display:block;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none;transition:opacity .15s}.portrait-surface canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}.portrait-bottom{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap}.portrait-hint{font-size:10px;letter-spacing:2px;color:#a9a1b6}.portrait-hint:before{content:'';display:inline-block;width:17px;height:1px;vertical-align:middle;background:#b99aff;margin-right:10px}`;
   shell.append(style); container.append(shell);
-  const updateHint = () => {
-    if (!reduced && shell.querySelector('.portrait-scatter')) {
-      shell.querySelector('.portrait-hint').textContent = touchLayout.matches ? 'TAP TO DISTORT' : 'MOVE OVER ME';
-    }
-  };
-  updateHint();
-  touchLayout.addEventListener('change', updateHint, { signal: events.signal });
   const surface = shell.querySelector('.portrait-surface');
   const fallback = shell.querySelector('.portrait-fallback');
   let alive = true, frame = 0, ro, io, renderer, resources = [];
@@ -45,12 +39,11 @@ function mountAvatarView(container, { onReady, staticPortrait = false } = {}) {
     catch (error) {
       console.warn('Portrait effect unavailable; showing original avatar.', error);
       renderer?.domElement.remove(); fallback.style.opacity = '1';
-      shell.querySelector('.portrait-scatter')?.remove();
       shell.querySelector('.portrait-hint').textContent = 'DAEDERTOTT / ROBLOX';
       onReady?.({ type: 'original-portrait' });
     }
   };
-  img.onerror = () => { shell.querySelector('.portrait-scatter')?.remove(); };
+  img.onerror = () => { if (alive) shell.querySelector('.portrait-hint').textContent = 'DAEDERTOTT / ROBLOX'; };
   img.src = src;
 
   function setup(image) {
@@ -96,11 +89,37 @@ function mountAvatarView(container, { onReady, staticPortrait = false } = {}) {
     geometry.setAttribute('aFlow', new THREE.BufferAttribute(flow, 2).setUsage(THREE.DynamicDrawUsage));
     geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds.filter((_, i) => i % 2 === 0), 1));
     const material = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, vertexColors: true, uniforms: { uSize: { value: 3 }, uTime: { value: 0 } },
-      vertexShader: `attribute float aOpacity;attribute vec2 aFlow;attribute float aSeed;uniform float uSize;varying vec3 vColor;varying float vOpacity;varying vec2 vFlow;varying float vSpeed;varying float vSeed;void main(){vColor=color;vOpacity=aOpacity;vSpeed=min(length(aFlow)*.12,1.);vFlow=length(aFlow)>.01?normalize(aFlow):vec2(1.,0.);vSeed=aSeed;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=uSize*(.95+vSpeed*1.25);}`,
-      fragmentShader: `uniform float uTime;varying vec3 vColor;varying float vOpacity;varying vec2 vFlow;varying float vSpeed;varying float vSeed;void main(){if(vOpacity<.005)discard;vec2 p=gl_PointCoord-.5;vec2 axis=vec2(vFlow.x,-vFlow.y);float along=dot(p,axis);float across=dot(p,vec2(-axis.y,axis.x));float width=mix(.46,.18,vSpeed);float shape=length(vec2(along/.48,across/width));if(shape>1.)discard;float edge=1.-smoothstep(.5,1.,shape);float rare=step(6.18,vSeed);float glint=pow(max(0.,sin(uTime*3.5+vSeed*7.)),12.)*vSpeed;vec3 accent=mix(vec3(.42,.25,.69),vec3(.69,1.,.21),rare);vec3 c=mix(vColor,accent,.045+glint*.2);gl_FragColor=vec4(c,edge*min(1.,vOpacity));\n#include <colorspace_fragment>\n}`,
+      vertexShader: `attribute float aOpacity;attribute vec2 aFlow;attribute float aSeed;uniform float uSize;varying vec3 vColor;varying float vOpacity;varying vec2 vFlow;varying float vSpeed;varying float vSeed;void main(){vColor=color;vOpacity=aOpacity;vSpeed=min(length(aFlow)*.15,1.);vFlow=length(aFlow)>.01?normalize(aFlow):vec2(1.,0.);vSeed=aSeed;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=uSize*(1.+vSpeed*2.1);}`,
+      fragmentShader: `uniform float uTime;varying vec3 vColor;varying float vOpacity;varying vec2 vFlow;varying float vSpeed;varying float vSeed;void main(){if(vOpacity<.005)discard;vec2 p=gl_PointCoord-.5;vec2 axis=vec2(vFlow.x,-vFlow.y);float along=dot(p,axis);float across=dot(p,vec2(-axis.y,axis.x));float width=mix(.46,.105,vSpeed);float shape=length(vec2(along/.48,across/width));if(shape>1.)discard;float edge=1.-smoothstep(.35,1.,shape);float rare=step(5.95,vSeed);float glint=pow(max(0.,sin(uTime*4.2+vSeed*7.)),8.)*vSpeed;vec3 accent=mix(vec3(.55,.36,.88),vec3(.69,1.,.21),rare);vec3 c=mix(vColor,accent,.07+glint*.42)+vec3(glint*.16);gl_FragColor=vec4(c,edge*min(1.,vOpacity));\n#include <colorspace_fragment>\n}`,
     });
     const cloud = new THREE.Points(geometry, material); cloud.frustumCulled = false; cloud.renderOrder = 2; scene.add(cloud);
-    resources = [texture, mask, planeGeometry, planeMaterial, geometry, material];
+    // A sparse second layer leaves short, tapered ribbons behind the actual
+    // portrait fragments. It shares their motion rather than adding a new loop.
+    const trailStride = 6, trailCount = Math.ceil(count / trailStride);
+    const trailPositions = new Float32Array(trailCount * 12);
+    const trailOpacity = new Float32Array(trailCount * 4);
+    const trailColors = new Float32Array(trailCount * 12);
+    const trailHistory = new Float32Array(trailCount * 4);
+    for (let t = 0; t < trailCount; t++) {
+      const i = t * trailStride, p = i * 3, h = t * 4;
+      trailHistory[h] = trailHistory[h + 2] = base[p];
+      trailHistory[h + 1] = trailHistory[h + 3] = base[p + 1];
+      const accent = seeds[i * 2] > 5.95 ? [.69, 1, .21] : [.55, .36, .88];
+      for (let vertex = 0; vertex < 4; vertex++) for (let c = 0; c < 3; c++) {
+        trailColors[t * 12 + vertex * 3 + c] = colors[p + c] * .35 + accent[c] * .65;
+      }
+    }
+    const trailGeometry = new THREE.BufferGeometry();
+    trailGeometry.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3).setUsage(THREE.DynamicDrawUsage));
+    trailGeometry.setAttribute('aOpacity', new THREE.BufferAttribute(trailOpacity, 1).setUsage(THREE.DynamicDrawUsage));
+    trailGeometry.setAttribute('color', new THREE.BufferAttribute(trailColors, 3));
+    const trailMaterial = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending,
+      vertexShader: `attribute float aOpacity;varying float vOpacity;varying vec3 vColor;void main(){vOpacity=aOpacity;vColor=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying float vOpacity;varying vec3 vColor;void main(){if(vOpacity<.003)discard;gl_FragColor=vec4(vColor,vOpacity);\n#include <colorspace_fragment>\n}`,
+    });
+    const trails = new THREE.LineSegments(trailGeometry, trailMaterial);
+    trails.frustumCulled = false; trails.renderOrder = 1; scene.add(trails);
+    resources = [texture, mask, planeGeometry, planeMaterial, geometry, material, trailGeometry, trailMaterial];
     let cssScale = 1, visible = true, lastTime = 0, touchUntil = 0;
     const pointer = { x: 9000, y: 9000, active: false, vx: 0, vy: 0, touch: false, spin: 1 };
     // Demand-driven rendering sleeps once the image has reformed.
@@ -137,11 +156,6 @@ function mountAvatarView(container, { onReady, staticPortrait = false } = {}) {
       if (!pointer.active) return;
       pointer.active = false; pointer.vx = pointer.vy = 0; touchUntil = 0; wake();
     }, { signal: events.signal, passive: true });
-    shell.querySelector('.portrait-scatter').addEventListener('click', () => {
-      for (let i = 0; i < count; i++) { const a = seeds[i * 2], m = seeds[i * 2 + 1] * 13; velocity[i * 2] += Math.cos(a) * m; velocity[i * 2 + 1] += Math.sin(a) * m + 2; }
-      shell.dataset.state = 'scattering';
-      wake();
-    }, { signal: events.signal });
     function animate(time) {
       frame = 0;
       if (!alive) return;
@@ -153,24 +167,27 @@ function mountAvatarView(container, { onReady, staticPortrait = false } = {}) {
       for (let i = 0; i < count; i++) {
         const p = i * 3, v = i * 2, bx = base[p], by = base[p + 1];
         let x = position[p], y = position[p + 1], vx = velocity[v], vy = velocity[v + 1];
+        let brushed = false;
         if (pointer.active) {
           // Gate by the source pixel, so the vortex never recruits pixels beyond
           // the precise little brush area as scattered fragments move outward.
           const sourceX = bx - pointer.x, sourceY = by - pointer.y;
           const sourceD2 = sourceX * sourceX + sourceY * sourceY;
           if (sourceD2 < r2) {
-            affected++;
+            affected++; brushed = true;
             const dx = x - pointer.x, dy = y - pointer.y, d = Math.hypot(dx, dy);
             const nx = d > .1 ? dx / d : Math.cos(seeds[v]);
             const ny = d > .1 ? dy / d : Math.sin(seeds[v]);
-            const envelope = Math.pow(1 - sourceD2 / r2, 1.7);
-            const ripple = .8 + .2 * Math.sin(time * .004 + Math.sqrt(sourceD2) * .14);
-            const radial = 1.65 * ripple, curl = 1.9 * pointer.spin;
-            vx += (nx * radial - ny * curl + pointer.vx * .055) * envelope * dt;
-            vy += (ny * radial + nx * curl + pointer.vy * .055) * envelope * dt;
+            const envelope = Math.pow(1 - sourceD2 / r2, 1.5);
+            const wave = Math.sin(time * .0035 + sourceX * .075 - sourceY * .055);
+            const radial = 1.65 + wave * .4;
+            const curl = (2.6 + .65 * Math.cos(time * .0028 + Math.sqrt(sourceD2) * .14)) * pointer.spin;
+            vx += (nx * radial - ny * curl + pointer.vx * .12) * envelope * dt;
+            vy += (ny * radial + nx * curl + pointer.vy * .12 + wave * .45) * envelope * dt;
           }
         }
-        vx += (bx - x) * .022 * dt; vy += (by - y) * .022 * dt; vx *= drag; vy *= drag; x += vx * dt; y += vy * dt;
+        const spring = brushed ? .019 : .03;
+        vx += (bx - x) * spring * dt; vy += (by - y) * spring * dt; vx *= drag; vy *= drag; x += vx * dt; y += vy * dt;
         if (Math.abs(bx - x) + Math.abs(by - y) + Math.abs(vx) + Math.abs(vy) < .025) { x = bx; y = by; vx = vy = 0; }
         const nextEnergy = Math.min(1, Math.hypot(x - bx, y - by) / 13);
         energy[i] += (nextEnergy - energy[i]) * Math.min(1, .36 * dt); if (energy[i] < .002) energy[i] = 0;
@@ -180,9 +197,28 @@ function mountAvatarView(container, { onReady, staticPortrait = false } = {}) {
         flow[v] = vx; flow[v + 1] = vy;
         pointAlpha[i] = Math.min(1, energy[i] * 1.55) * alphas[i]; maskBytes[cells[i]] = Math.round(energy[i] * 255);
       }
+      const follow = 1 - Math.pow(.55, dt), tail = 1 - Math.pow(.76, dt);
+      for (let t = 0; t < trailCount; t++) {
+        const i = t * trailStride, p = i * 3, h = t * 4, o = t * 12;
+        const x = position[p], y = position[p + 1];
+        trailHistory[h] += (x - trailHistory[h]) * follow;
+        trailHistory[h + 1] += (y - trailHistory[h + 1]) * follow;
+        trailHistory[h + 2] += (trailHistory[h] - trailHistory[h + 2]) * tail;
+        trailHistory[h + 3] += (trailHistory[h + 1] - trailHistory[h + 3]) * tail;
+        trailPositions[o] = x; trailPositions[o + 1] = y; trailPositions[o + 2] = 1;
+        trailPositions[o + 3] = trailPositions[o + 6] = trailHistory[h];
+        trailPositions[o + 4] = trailPositions[o + 7] = trailHistory[h + 1];
+        trailPositions[o + 5] = trailPositions[o + 8] = 1;
+        trailPositions[o + 9] = trailHistory[h + 2]; trailPositions[o + 10] = trailHistory[h + 3]; trailPositions[o + 11] = 1;
+        const strength = energy[i] * alphas[i] * Math.min(1, Math.hypot(flow[i * 2], flow[i * 2 + 1]) * .4);
+        trailOpacity[h] = strength * .7;
+        trailOpacity[h + 1] = trailOpacity[h + 2] = strength * .26;
+        trailOpacity[h + 3] = 0;
+      }
       pointer.vx *= .8; pointer.vy *= .8;
       shell.dataset.state = maxEnergy > .02 ? 'scattering' : 'settled';
       geometry.attributes.position.needsUpdate = true; geometry.attributes.aOpacity.needsUpdate = true; geometry.attributes.aFlow.needsUpdate = true; mask.needsUpdate = true;
+      trailGeometry.attributes.position.needsUpdate = true; trailGeometry.attributes.aOpacity.needsUpdate = true;
       material.uniforms.uTime.value = time * .001;
       renderer.render(scene, camera);
       if (affected || moving) wake(); else lastTime = 0;

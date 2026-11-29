@@ -45,6 +45,113 @@
 .dt-scroll-ready .hero-art { translate: 0 var(--scene-portrait-y, 0px); }
 .dt-scroll-ready .hero-signature { opacity: var(--scene-signature-opacity, 1); }
 
+/* Each section has a different motion, while the browser owns the scroll. */
+.dt-scene-rule { position: relative; padding-bottom: 22px; }
+.dt-scene-rule::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, #b99aff99, #d8ff7435 45%, #ffffff0b);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.3s cubic-bezier(.16, 1, .3, 1) .15s;
+}
+.dt-scene-rule.dt-scene-entered::after { transform: scaleX(1); }
+.dt-scroll-ready .gallery-wrap::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 70%;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #b99affcc, #e9ffc0, transparent);
+  translate: var(--scene-gallery-light, -70%) 0;
+}
+.dt-scroll-ready .dt-player-pass.dt-scene-enter {
+  rotate: -4deg;
+  scale: .96;
+  transform-origin: 50% 70%;
+  transition: opacity .8s ease .1s, translate 1.2s cubic-bezier(.16, 1, .3, 1) .1s,
+    rotate 1.4s cubic-bezier(.16, 1, .3, 1) .1s, scale 1.4s cubic-bezier(.16, 1, .3, 1) .1s;
+}
+.dt-scroll-ready .dt-player-pass.dt-scene-entered,
+.dt-scroll-ready .dt-player-pass:focus-within { rotate: 0deg; scale: 1; }
+.dt-scene-pass-sheen {
+  position: absolute;
+  z-index: 5;
+  inset: -25% -85%;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, #c9b0ff08 43%, #f1e7ff35 49%, #d8ff741c 51%, transparent 59%);
+  translate: -55% 0;
+  opacity: 0;
+}
+.dt-scene-entered > .dt-scene-pass-sheen { animation: dt-pass-light 1.65s cubic-bezier(.2, .65, .3, 1) .25s both; }
+@keyframes dt-pass-light {
+  0% { translate: -45% 0; opacity: 0; }
+  20% { opacity: .9; }
+  70% { opacity: .65; }
+  100% { translate: 45% 0; opacity: 0; }
+}
+.dt-scroll-ready .dt-pass-handles > div {
+  opacity: 0;
+  translate: 18px 0;
+  transition: translate .8s cubic-bezier(.16, 1, .3, 1) .3s, opacity .7s ease .3s;
+}
+.dt-scroll-ready .dt-pass-handles > div:nth-child(2) { transition-delay: .45s; }
+.dt-scroll-ready .dt-player-pass.dt-scene-entered .dt-pass-handles > div,
+.dt-scroll-ready .dt-player-pass:focus-within .dt-pass-handles > div { opacity: 1; translate: 0 0; }
+.dt-scroll-ready .dt-profile::before { translate: 0 var(--scene-profile-halo, 0px); }
+.dt-scroll-ready .dt-pass-portrait img { translate: 0 var(--scene-profile-drift, 0px); }
+.dt-scroll-ready .dt-profile-role { position: relative; border-bottom-color: transparent; }
+.dt-scroll-ready .dt-profile-role::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, #c4ade355, #ffffff14);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.1s cubic-bezier(.16, 1, .3, 1) var(--scene-delay, 0ms);
+}
+.dt-scroll-ready .dt-profile-role.dt-scene-entered::after { transform: scaleX(1); }
+.dt-scroll-ready .dt-profile-role .dt-role-symbol {
+  scale: .7;
+  rotate: -12deg;
+  transition: scale 1s cubic-bezier(.16, 1, .3, 1), rotate 1s cubic-bezier(.16, 1, .3, 1);
+  transition-delay: var(--scene-delay, 0ms);
+}
+.dt-scroll-ready .dt-profile-role.dt-scene-entered .dt-role-symbol { scale: 1; rotate: 0deg; }
+.dt-scene-contact-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--scene-contact-reveal, 0);
+  background: radial-gradient(ellipse at var(--scene-contact-light, 20%) 100%, #b99aff12, transparent 62%);
+  border-top: 1px solid #b99aff24;
+}
+.dt-scroll-ready .contact-section > .eyebrow { position: relative; z-index: 1; }
+.dt-scroll-ready .contact-bottom { border-top-color: transparent; }
+.dt-scroll-ready .contact-bottom::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.4s cubic-bezier(.16, 1, .3, 1) .2s;
+  background: linear-gradient(90deg, #d8ff7470, #b99aff55, #ffffff0b);
+}
+.dt-scroll-ready .contact-bottom.dt-scene-entered::before { transform: scaleX(1); }
+
 @media (max-width: 760px) {
   .dt-scroll-ready .hero-copy, .dt-scroll-ready .hero-art { translate: none; }
   .dt-scroll-ready .dt-scene-enter { translate: 0 28px; }
@@ -53,6 +160,10 @@
   .dt-scroll-ready .dt-profile-role.dt-scene-enter { translate: 18px 20px; }
   .dt-scroll-ready .dt-profile-role.dt-scene-entered { translate: 0 0; }
   .dt-scene-gallery-frame { perspective: 900px; }
+  .dt-scroll-ready .dt-player-pass.dt-scene-enter { rotate: -2deg; scale: .97; }
+  .dt-scroll-ready .dt-player-pass.dt-scene-entered,
+  .dt-scroll-ready .dt-player-pass:focus-within { rotate: 0deg; scale: 1; }
+  .dt-scene-rule { padding-bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dt-scroll-ready .dt-scene-heading .dt-scene-line,
@@ -72,4 +183,21 @@
     transition: none;
   }
   .dt-scroll-ready .hero-signature { opacity: 1; }
+  .dt-scroll-ready .dt-player-pass.dt-scene-enter,
+  .dt-scroll-ready .dt-pass-handles > div,
+  .dt-scroll-ready .dt-profile-role .dt-role-symbol,
+  .dt-scroll-ready .dt-pass-portrait img,
+  .dt-scroll-ready .dt-profile::before {
+    opacity: 1;
+    translate: none;
+    rotate: none;
+    scale: none;
+    transition: none;
+  }
+  .dt-scene-rule::after,
+  .dt-scroll-ready .dt-profile-role::after,
+  .dt-scroll-ready .contact-bottom::before { transform: none; transition: none; }
+  .dt-scene-pass-sheen,
+  .dt-scene-contact-light,
+  .dt-scroll-ready .gallery-wrap::after { display: none; animation: none; }
 }

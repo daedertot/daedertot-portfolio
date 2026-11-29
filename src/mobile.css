@@ -25,7 +25,6 @@
   .hero .portrait-bottom { bottom: 0; gap: 12px; width: 100%; justify-content: center; }
   .hero .portrait-hint { font-size: 11px; letter-spacing: 1px; }
   .hero .portrait-hint::before { display: none; }
-  .hero .portrait-scatter { min-height: 44px; padding: 10px 16px; font-size: 13px; }
   .hero-description { order: 4; align-self: center; text-align: center; font-size: 16px; line-height: 1.65; max-width: 100%; margin: 0 0 22px; }
   .hero-actions { order: 5; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; max-width: 430px; width: 100%; align-self: center; }
   .hero-actions .button { padding: 15px; min-height: 52px; font-size: 14px; border-radius: 9px; justify-content: center; gap: 14px; }

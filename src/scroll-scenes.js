@@ -14,6 +14,8 @@ export function mountScrollScenes() {
   const signature = document.querySelector('.hero-signature');
   const gallery = document.querySelector('.gallery-wrap');
   const profile = document.querySelector('.dt-profile-layout');
+  const profileSection = document.querySelector('.dt-profile');
+  const playerPass = document.querySelector('.dt-player-pass');
   const contact = document.querySelector('.contact-section');
   const targets = new Set();
   const originals = [];
@@ -36,6 +38,14 @@ export function mountScrollScenes() {
     rememberClass(element, 'dt-scene-enter');
     delay(element, milliseconds);
     targets.add(element);
+  }
+  function decoration(parent, className) {
+    if (!parent) return;
+    const element = document.createElement('span');
+    element.className = className;
+    element.setAttribute('aria-hidden', 'true');
+    parent.append(element);
+    originals.push(() => element.remove());
   }
   function maskHeading(heading, startDelay = 0) {
     if (!heading || heading.querySelector('.dt-scene-mask')) return;
@@ -71,14 +81,24 @@ export function mountScrollScenes() {
   maskHeading(document.querySelector('.contact-section h2'), 80);
   document.querySelectorAll('.section-heading .eyebrow').forEach(element => enter(element));
   document.querySelectorAll('.section-heading > p').forEach(element => enter(element, 180));
+  document.querySelectorAll('.section-heading').forEach(element => {
+    rememberClass(element, 'dt-scene-rule');
+    targets.add(element);
+  });
   enter(document.querySelector('.experience-detail'), 90);
   enter(profile);
+  enter(playerPass, 100);
+  decoration(playerPass, 'dt-scene-pass-sheen');
   enter(document.querySelector('.dt-profile-eyebrow'), 70);
   enter(document.querySelector('.dt-profile-intro'), 180);
   document.querySelectorAll('.dt-profile-role').forEach((element, index) => enter(element, 180 + index * 115));
   enter(document.querySelector('.dt-profile-contact'), 420);
   enter(document.querySelector('.contact-section > .eyebrow'));
   enter(document.querySelector('.contact-bottom'), 220);
+  enter(document.querySelector('.email-link'), 260);
+  enter(document.querySelector('#copy-discord'), 380);
+  document.querySelectorAll('footer > *').forEach((element, index) => enter(element, index * 80));
+  decoration(contact, 'dt-scene-contact-light');
 
   if (gallery) {
     galleryFrame = document.createElement('div');
@@ -107,12 +127,16 @@ export function mountScrollScenes() {
   });
 
   const heroVars = ['--scene-copy-y', '--scene-portrait-y', '--scene-signature-opacity'];
-  const galleryVars = ['--scene-gallery-rise', '--scene-gallery-scale', '--scene-gallery-tilt', '--scene-gallery-opacity'];
+  const galleryVars = ['--scene-gallery-rise', '--scene-gallery-scale', '--scene-gallery-tilt', '--scene-gallery-opacity', '--scene-gallery-light'];
+  const profileVars = ['--scene-profile-drift', '--scene-profile-halo'];
+  const contactVars = ['--scene-contact-light', '--scene-contact-reveal'];
   function clearTransforms() {
     heroCopy?.style.removeProperty(heroVars[0]);
     portrait?.style.removeProperty(heroVars[1]);
     signature?.style.removeProperty(heroVars[2]);
     galleryVars.forEach(name => gallery?.style.removeProperty(name));
+    profileVars.forEach(name => profileSection?.style.removeProperty(name));
+    contactVars.forEach(name => contact?.style.removeProperty(name));
   }
   function render() {
     frame = 0;
@@ -122,6 +146,8 @@ export function mountScrollScenes() {
     // Stable, untransformed section/wrapper bounds are read together before writing any style.
     const heroRect = hero?.getBoundingClientRect();
     const galleryRect = galleryFrame?.getBoundingClientRect();
+    const profileRect = profileSection?.getBoundingClientRect();
+    const contactRect = contact?.getBoundingClientRect();
     const viewport = innerHeight;
     const desktop = innerWidth > 760;
     if (heroRect) {
@@ -137,6 +163,19 @@ export function mountScrollScenes() {
       gallery.style.setProperty('--scene-gallery-scale', (.94 + eased * .06).toFixed(4));
       gallery.style.setProperty('--scene-gallery-tilt', `${((1 - eased) * (desktop ? 8 : 5)).toFixed(2)}deg`);
       gallery.style.setProperty('--scene-gallery-opacity', (.65 + eased * .35).toFixed(3));
+      const through = clamp((viewport - galleryRect.top) / (viewport + galleryRect.height));
+      gallery.style.setProperty('--scene-gallery-light', `${(-70 + through * 150).toFixed(2)}%`);
+    }
+    if (profileRect && profileRect.top < viewport && profileRect.bottom > 0) {
+      const through = clamp((viewport - profileRect.top) / (viewport + profileRect.height));
+      profileSection.style.setProperty('--scene-profile-drift', `${((through - .5) * (desktop ? -34 : -18)).toFixed(2)}px`);
+      profileSection.style.setProperty('--scene-profile-halo', `${((through - .5) * 100).toFixed(2)}px`);
+    }
+    if (contactRect && contactRect.top < viewport && contactRect.bottom > 0) {
+      const through = clamp((viewport - contactRect.top) / (viewport + contactRect.height));
+      const entrance = clamp((viewport - contactRect.top) / (viewport * .65));
+      contact.style.setProperty('--scene-contact-light', `${(through * 100).toFixed(2)}%`);
+      contact.style.setProperty('--scene-contact-reveal', entrance.toFixed(3));
     }
   }
   function wake() {
@@ -157,7 +196,7 @@ export function mountScrollScenes() {
     targets.forEach(element => { if (element.contains(event.target)) reveal(element); });
   });
   const resize = new ResizeObserver(wake);
-  [hero, galleryFrame, profile, contact, document.querySelector('.experience-detail')].filter(Boolean).forEach(element => resize.observe(element));
+  [hero, galleryFrame, profileSection, contact, document.querySelector('.experience-detail')].filter(Boolean).forEach(element => resize.observe(element));
   wake();
 
   return () => {

@@ -40,14 +40,40 @@
   }
   .game-carousel {
     height: var(--phone-carousel-height, 215px);
-    perspective: 800px;
+    perspective: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y pinch-zoom;
+    cursor: auto;
+  }
+  .game-carousel::-webkit-scrollbar { display: none; }
+  .game-carousel .carousel-track {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: max-content;
+    padding: 22px var(--phone-card-inset, 8%) 30px;
+    transform-style: flat;
   }
   .game-carousel .game-card {
+    position: relative;
+    flex: 0 0 var(--phone-card-width, 280px);
     width: var(--phone-card-width, 84%);
     height: auto;
     aspect-ratio: 16 / 9;
-    top: 22px;
+    top: auto;
+    left: auto;
+    scroll-snap-align: center;
+    scroll-snap-stop: normal;
+    will-change: auto;
     border-radius: 12px;
+    border-width: 2px;
+    box-shadow: 0 10px 22px #0005;
   }
   .game-card .card-label {
     bottom: 12px;
@@ -58,6 +84,10 @@
     text-align: left;
     letter-spacing: .4px;
   }
+  .game-card .card-ccu { top: 9px; right: 9px; gap: 2px; padding: 8px 10px; border-radius: 8px; }
+  .game-card .card-ccu strong { font-size: 27px; }
+  .game-card .card-ccu > span { font-size: 8px; letter-spacing: .8px; }
+  .gallery-snapshot-note { font-size: 10.5px; padding: 0 17px 17px; }
   .gallery-bottom {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -129,18 +159,6 @@
     font-size: 14px;
     border-radius: 8px;
   }
-  .experience-scale {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    border-left: 0;
-    border-top: 1px solid #ffffff15;
-    padding: 20px 0 0;
-  }
-  .experience-scale .detail-kicker { display: none; }
-  .experience-scale > div { gap: 18px; }
-  .experience-scale strong { font-size: 56px; }
-  .experience-scale > div > span { font-size: 12px; line-height: 1.5; }
-  .experience-scale small { font-size: 11px; margin-top: 12px; }
 }
 
 @media (min-width: 400px) and (max-width: 760px) {
