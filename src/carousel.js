@@ -23,7 +23,9 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
   let width = carousel.clientWidth;
   let disposed = false;
   let phoneMode = null, phoneFrame = 0, phoneSettle = 0, nativeTarget = null;
+  let phoneNavigation = 0, phoneOffsets = [], phoneStep = 1;
   const originalTouchAction = carousel.style.touchAction;
+  const originalSnapType = carousel.style.scrollSnapType;
 
   track.innerHTML = games.map((game, index) => `<button type="button" class="game-card" data-index="${index}" aria-label="Select ${escape(game.title)}" aria-description="${escape(game.ccu)} average concurrent players, portfolio snapshot from November 2026" aria-current="false"><img src="${escape(asset(game.optimizedImagePath))}" alt="${escape(game.title)} official game artwork" loading="${index < 3 || index >= count - 2 ? 'eager' : 'lazy'}" draggable="false"><span class="card-overlay"></span><span class="card-ccu" aria-hidden="true"><strong>${escape(game.ccu)}</strong><span>AVG. CCU</span></span><span class="card-label">${escape(game.title.toUpperCase())}</span></button>`).join('');
   const cards = [...track.children];
@@ -48,7 +50,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
   }
   const progressButtons = progress ? [...progress.children] : [];
 
-  function commitSelection(index) {
+  function commitSelection(index, allowFocus = true) {
     index = wrap(index);
     if (index !== selected) {
       selected = index;
@@ -62,7 +64,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
       progressButtons.forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
       onSelect?.(game, index);
     }
-    if (moveFocusOnSettle) {
+    if (allowFocus && moveFocusOnSettle) {
       cards[index].focus({ preventScroll: true });
       moveFocusOnSettle = false;
     }
@@ -132,16 +134,24 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
   function wake() {
     if (!animation && !disposed && !phoneMode) animation = requestAnimationFrame(tick);
   }
-  const phoneOffset = index => cards[index].offsetLeft + cards[index].offsetWidth / 2 - carousel.clientWidth / 2;
+  // Card geometry changes only on resize, so scrolling reads scrollLeft, not layout.
+  const phoneOffset = index => phoneOffsets[index] ?? 0;
   function phonePosition() {
     if (count < 2) return 0;
-    const step = cards[1].offsetLeft - cards[0].offsetLeft;
-    return step > 0 ? clamp((carousel.scrollLeft - phoneOffset(0)) / step, 0, count - 1) : 0;
+    return clamp((carousel.scrollLeft - phoneOffset(0)) / phoneStep, 0, count - 1);
+  }
+  function cancelPhoneNavigation() {
+    cancelAnimationFrame(phoneNavigation);
+    phoneNavigation = 0;
+    carousel.style.scrollSnapType = originalSnapType;
+    nativeTarget = null;
+    moveFocusOnSettle = false;
+    if (phoneMode) target = Math.round(phonePosition());
   }
   function finishPhoneScroll() {
     clearTimeout(phoneSettle);
     phoneSettle = 0;
-    if (!phoneMode || disposed) return;
+    if (!phoneMode || disposed || phoneNavigation) return;
     position = target = Math.round(phonePosition());
     nativeTarget = null;
     commitSelection(position);
@@ -151,6 +161,8 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     if (!phoneMode || disposed) return;
     position = phonePosition();
     if (nativeTarget === null) target = Math.round(position);
+    // The title, roles, CCU highlight and dots follow the centered card immediately.
+    commitSelection(Math.round(position), false);
     progress?.style.setProperty('--carousel-progress', String(position / Math.max(1, count - 1)));
   }
   listen(carousel, 'scroll', () => {
@@ -158,16 +170,45 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     if (!phoneFrame) phoneFrame = requestAnimationFrame(readPhoneScroll);
     clearTimeout(phoneSettle);
     // scrollend is supported by newer browsers; this also covers older mobile Safari.
-    phoneSettle = setTimeout(finishPhoneScroll, 180);
+    phoneSettle = setTimeout(finishPhoneScroll, 90);
   }, { passive: true });
   listen(carousel, 'scrollend', finishPhoneScroll, { passive: true });
+  listen(carousel, 'wheel', () => { if (phoneMode) cancelPhoneNavigation(); }, { passive: true });
+  function navigatePhone(index, focus) {
+    cancelPhoneNavigation();
+    clearTimeout(phoneSettle);
+    target = nativeTarget = wrap(index);
+    moveFocusOnSettle = focus;
+    const from = carousel.scrollLeft;
+    const left = phoneOffset(target);
+    const travel = left - from;
+    if (reduceQuery.matches || Math.abs(travel) < 1) {
+      carousel.scrollTo({ left, behavior: 'instant' });
+      finishPhoneScroll();
+      return;
+    }
+    // Only button/dot navigation is animated here. Finger momentum stays native.
+    // A short, bounded move avoids the browser's long smooth-scroll across ten cards.
+    const duration = Math.min(220, 150 + Math.abs(travel) / phoneStep * 16);
+    const started = performance.now();
+    carousel.style.scrollSnapType = 'none';
+    const step = now => {
+      if (!phoneMode || disposed) { cancelPhoneNavigation(); return; }
+      const elapsed = clamp((now - started) / duration, 0, 1);
+      const eased = 1 - (1 - elapsed) ** 3;
+      carousel.scrollTo({ left: from + travel * eased, behavior: 'instant' });
+      if (elapsed < 1) phoneNavigation = requestAnimationFrame(step);
+      else {
+        phoneNavigation = 0;
+        carousel.style.scrollSnapType = originalSnapType;
+        finishPhoneScroll();
+      }
+    };
+    phoneNavigation = requestAnimationFrame(step);
+  }
   function goTo(index, focus = false) {
     if (phoneMode) {
-      target = nativeTarget = wrap(index);
-      moveFocusOnSettle = focus;
-      const left = phoneOffset(target);
-      if (Math.abs(carousel.scrollLeft - left) < 1) finishPhoneScroll();
-      else carousel.scrollTo({ left, behavior: reduceQuery.matches ? 'instant' : 'smooth' });
+      navigatePhone(index, focus);
       return;
     }
     target = position + distance(wrap(index), position);
@@ -206,8 +247,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if (phoneMode) {
       // Native touch scrolling owns the gesture; never capture or prevent it.
-      nativeTarget = null;
-      moveFocusOnSettle = false;
+      cancelPhoneNavigation();
       return;
     }
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, start: position, lastX: event.clientX, lastTime: performance.now(), intent: null, velocity: 0 };
@@ -270,6 +310,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     if (pointer) release({ pointerId: pointer.id }, true);
     cancelAnimationFrame(animation);
     cancelAnimationFrame(phoneFrame);
+    cancelPhoneNavigation();
     clearTimeout(phoneSettle);
     animation = phoneFrame = phoneSettle = 0;
     lastTime = motion = velocity = 0;
@@ -287,6 +328,8 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
         ['transform', 'filter', 'opacity', 'z-index', 'pointer-events', 'border-color', 'border-width'].forEach(property => card.style.removeProperty(property));
         card.removeAttribute('aria-hidden');
       });
+      phoneOffsets = cards.map(card => card.offsetLeft + card.offsetWidth / 2 - width / 2);
+      phoneStep = count > 1 ? Math.max(1, phoneOffsets[1] - phoneOffsets[0]) : 1;
       carousel.scrollTo({ left: phoneOffset(index), behavior: 'instant' });
     } else {
       carousel.scrollTo({ left: 0, behavior: 'instant' });
@@ -307,6 +350,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     disposed = true;
     cancelAnimationFrame(animation);
     cancelAnimationFrame(phoneFrame);
+    cancelPhoneNavigation();
     clearTimeout(phoneSettle);
     abort.abort();
     resize.disconnect();
