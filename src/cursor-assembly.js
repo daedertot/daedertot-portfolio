@@ -1,24 +1,22 @@
 import './cursor-assembly.css';
 import { createCursorArt } from './cursor-art.js';
+import { measureTextLines } from './text-bounds.js';
 
 const COLORS = ['#d8ff74', '#b99aff', '#83dcea', '#f4a8bd'];
 const PIECES = [
   ['#hero-title', 'type'], ['.hero-description', 'type'],
-  ['.hero-actions', 'place'], ['.hero-art', 'draw'],
+  ['.hero-actions', 'reveal'], ['.hero-art', 'reveal'],
   ['.section-heading h2', 'type'], ['.section-heading > p', 'type'],
-  ['.dt-scene-gallery-frame', 'draw'], ['.experience-detail', 'place'],
-  ['.dt-player-pass', 'draw'], ['.dt-profile-copy h2', 'type'],
-  ['.dt-profile-intro', 'type'], ['.dt-profile-role', 'place'],
+  ['.dt-scene-gallery-frame', 'draw'], ['.experience-detail', 'reveal'],
+  ['.dt-player-pass', 'reveal'], ['.dt-profile-copy h2', 'type'],
+  ['.dt-profile-intro', 'type'], ['.dt-profile-role', 'reveal'],
   ['.contact-section > .eyebrow', 'type'], ['.contact-section h2', 'type'],
-  ['.contact-bottom > p', 'type'], ['.email-link', 'place'], ['#copy-discord', 'place'],
+  ['.contact-bottom > p', 'type'], ['.email-link', 'reveal'], ['#copy-discord', 'reveal'],
+  ['.section-heading .eyebrow', 'type'], ['.dt-profile-eyebrow', 'type'],
 ];
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const ease = value => 1 - (1 - clamp(value)) ** 3;
 const mix = (a, b, progress) => a + (b - a) * progress;
-const spring = value => {
-  const t = clamp(value);
-  return t === 1 ? 1 : 1 - Math.cos(t * Math.PI * 2.5) * Math.exp(-t * 7);
-};
 const curve = (start, control, end, t) => (1 - t) ** 2 * start + 2 * (1 - t) * t * control + t ** 2 * end;
 const svgNS = 'http://www.w3.org/2000/svg';
 
@@ -69,8 +67,7 @@ export function mountCursorAssembly() {
     job.dx = job.dy = 0;
   }
   function hidePiece(job) {
-    if (job.lines.length) job.lines.forEach(line => { line.node.style.clipPath = 'inset(0 100% 0 0)'; });
-    else job.node.style.clipPath = 'inset(0 100% 0 0)';
+    job.node.style.clipPath = 'inset(0 100% 0 0)';
   }
   function finish(job) {
     if (job.state === 'done') return;
@@ -103,25 +100,29 @@ export function mountCursorAssembly() {
     job.duration = (job.mode === 'draw' ? 1750 : job.mode === 'type' ? 1450 : 1550)
       * (phone.matches ? .88 : 1) * (job.replay ? .8 : scrollSpeed > 1.8 ? .72 : 1);
     const task = element('crew-task', overlay, 'div');
+    task.dataset.mode = job.mode;
     if (job.replay) task.dataset.replay = 'true';
     task.style.setProperty('--crew-color', COLORS[job.index % COLORS.length]);
     const trail = svg(task, 'crew-trail', '');
     const echo = document.createElementNS(svgNS, 'path');
     echo.setAttribute('class', 'crew-trail-echo');
     trail.node.append(echo);
-    const box = element('crew-selection', task);
-    ['tl', 'tr', 'bl', 'br'].forEach(corner => { element('crew-handle', box).dataset.corner = corner; });
-    const horizontal = element('crew-guide-h', task);
-    const vertical = element('crew-guide-v', task);
+    // Only the gallery gets a brief outline. Text and details use taps and short light strokes.
+    const box = job.mode === 'draw' ? element('crew-selection', task) : null;
+    if (box) ['tl', 'tr', 'bl', 'br'].forEach(corner => { element('crew-handle', box).dataset.corner = corner; });
     const lead = pointer(task, false, job.index % 4 === 0);
     const helper = pointer(task, true);
+    helper.node.style.color = COLORS[(job.index + 1) % COLORS.length];
+    const finisher = !phone.matches || job.mode !== 'type' ? pointer(task, true) : null;
+    if (finisher) finisher.node.style.color = COLORS[(job.index + 2) % COLORS.length];
+    const stitch = element('crew-stitch', task);
     const scanBeam = element('crew-scan', task);
     const caret = element('crew-type-caret', task);
     const lock = element('crew-lock', task);
     const check = svg(lock, 'crew-lock-check', 'M6 12l4 4 8-8');
     check.node.setAttribute('viewBox', '0 0 24 24');
     const sparks = Array.from({ length: phone.matches ? 3 : 6 }, () => element('crew-spark', task));
-    job.visual = { task, trail, echo, box, horizontal, vertical, lead, helper, scanBeam, caret, lock, sparks };
+    job.visual = { task, trail, echo, box, lead, helper, finisher, stitch, scanBeam, caret, lock, sparks };
     job.history = { lead: [], helper: [] };
     active.add(job);
   }
@@ -152,7 +153,7 @@ export function mountCursorAssembly() {
     return `${path} L${x.toFixed(1)},${y.toFixed(1)}`;
   }
 
-  function draw(job, bounds, lineBounds, now) {
+  function draw(job, bounds, textLines, now) {
     const t = clamp((now - job.start) / job.duration);
     if (t >= 1) { finish(job); return; }
     const arrival = ease(t / .2);
@@ -160,39 +161,37 @@ export function mountCursorAssembly() {
     const building = ease((t - .2) / .57);
     const departure = ease((t - .82) / .18);
     const opacity = clamp(t / .07) * (1 - departure);
-    const { box, lead, helper, horizontal, vertical, trail, echo, scanBeam, caret, lock, sparks } = job.visual;
+    const { box, lead, helper, finisher, stitch, trail, echo, scanBeam, caret, lock, sparks } = job.visual;
     // Reading the previous frame's translation back out keeps destination geometry stable.
     const left = bounds.left - job.dx, top = bounds.top - job.dy;
     const width = bounds.width, height = bounds.height;
-    const offset = phone.matches ? 14 : 42;
-    const placed = spring((t - .2) / .52);
-    job.dx = job.mode === 'place' && !job.replay ? (job.index % 2 ? -offset : offset) * (1 - placed) : 0;
-    job.dy = job.mode === 'place' && !job.replay ? 20 * (1 - placed) : 0;
-    if (job.mode === 'place' && !job.replay) job.node.style.translate = `${job.dx.toFixed(2)}px ${job.dy.toFixed(2)}px`;
-    const x = left + job.dx, y = top + job.dy;
+    const x = left, y = top;
     let endX = x + width * building, endY = y + height * building;
     let boxX = x, boxY = y, boxWidth = width, boxHeight = height;
 
     if (job.mode === 'type') {
       const steps = Math.min(100, Math.max(20, job.node.textContent.trim().length));
       const typed = Math.floor(building * steps) / steps;
-      if (job.lines.length) {
-        const index = Math.min(job.lines.length - 1, Math.floor(typed * job.lines.length));
-        job.lines.forEach((line, i) => {
-          const amount = clamp(typed * job.lines.length - i);
-          if (!job.replay) line.node.style.clipPath = `inset(-8px ${(100 - amount * 100).toFixed(2)}% -8px -8px)`;
-        });
-        const line = lineBounds[index];
-        const amount = clamp(typed * job.lines.length - index);
-        if (line) {
-          boxX = line.left; boxY = line.top; boxWidth = line.width; boxHeight = line.height;
-          endX = line.left + line.width * amount;
-          endY = line.top + line.height * .68;
+      const lines = textLines.length ? textLines : [bounds];
+      const totalWidth = lines.reduce((sum, line) => sum + line.width, 0);
+      let remaining = typed * totalWidth, line = lines[lines.length - 1], amount = 1;
+      for (const candidate of lines) {
+        if (remaining <= candidate.width) {
+          line = candidate; amount = clamp(remaining / Math.max(1, candidate.width)); break;
         }
-      } else {
-        if (!job.replay) job.node.style.clipPath = `inset(-8px ${(100 - typed * 100).toFixed(2)}% -8px -8px)`;
-        endX = x + width * typed;
-        endY = y + height * .65;
+        remaining -= candidate.width;
+      }
+      boxX = line.left; boxY = line.top; boxWidth = line.width; boxHeight = line.height;
+      endX = line.left + line.width * amount;
+      endY = line.top + line.height * .68;
+      if (!job.replay) {
+        // Reveal previous rows and only the written portion of the current row.
+        // Geometry follows glyphs, so a short eyebrow never types across its empty block.
+        const rowTop = Math.max(-8, line.top - top - 2);
+        const rowBottom = line.bottom - top + 4;
+        const edge = endX - left + 2;
+        job.node.style.clipPath = building >= 1 ? job.original.clipPath
+          : `polygon(-8px -8px, ${width + 8}px -8px, ${width + 8}px ${rowTop}px, ${edge}px ${rowTop}px, ${edge}px ${rowBottom}px, -8px ${rowBottom}px)`;
       }
     } else if (job.mode === 'draw') {
       const horizontalProgress = ease((t - .2) / .5);
@@ -201,32 +200,41 @@ export function mountCursorAssembly() {
       boxWidth = Math.max(3, width * horizontalProgress);
       boxHeight = Math.max(3, height * building);
     } else {
-      if (!job.replay) job.node.style.clipPath = `inset(0 0 ${(100 - ease((t - .12) / .3) * 100).toFixed(2)}% 0 round 4px)`;
-      endX = x + width; endY = y + height;
+      const reveal = ease((t - .16) / .44);
+      if (!job.replay) job.node.style.clipPath = `inset(0 0 ${(100 - reveal * 100).toFixed(2)}% 0 round 4px)`;
+      // Light sweeps add each piece in place; no block dragging across the page.
+      boxWidth = Math.min(width, phone.matches ? 140 : 240);
+      boxHeight = Math.min(height, 64);
+      endX = x + boxWidth * (.15 + building * .7);
+      endY = y + Math.min(height * .45, 48);
     }
 
     const boxOpacity = clamp((t - .16) / .08) * (1 - ease((t - .76) / .2));
-    box.style.transform = `translate3d(${boxX.toFixed(2)}px,${boxY.toFixed(2)}px,0)`;
-    box.style.width = `${Math.max(0, boxWidth).toFixed(2)}px`;
-    box.style.height = `${Math.max(0, boxHeight).toFixed(2)}px`;
-    box.style.opacity = (boxOpacity * (job.mode === 'type' ? .45 : .85)).toFixed(3);
-    const reach = phone.matches ? 45 : 110;
-    const arc = phone.matches ? 30 : 75;
-    const leadX = curve(x - reach, x - reach * .2, endX, arrival) + departure * reach * .65;
-    const leadY = curve(y + Math.min(height, 80) + 35, y - arc, endY, arrival) - departure * 38;
-    const helperX = curve(x + Math.min(width, 160) + reach, x + reach, x, helperArrival) - departure * reach * .45;
-    const helperY = curve(y - 55, y + arc, y, helperArrival) - departure * 45;
+    if (box) {
+      box.style.transform = `translate3d(${boxX.toFixed(2)}px,${boxY.toFixed(2)}px,0)`;
+      box.style.width = `${Math.max(0, boxWidth).toFixed(2)}px`;
+      box.style.height = `${Math.max(0, boxHeight).toFixed(2)}px`;
+      box.style.opacity = (boxOpacity * .4).toFixed(3);
+    }
+    const reach = phone.matches ? 22 : 42;
+    const arc = phone.matches ? 18 : 30;
+    const leadX = curve(boxX + 8, boxX + reach, endX, arrival) + departure * 12;
+    const leadY = curve(boxY + boxHeight + 20, boxY - arc, endY, arrival) - departure * 22;
+    const helperX = curve(boxX + Math.min(boxWidth, 100), boxX + reach, boxX + 5, helperArrival) + departure * 15;
+    const helperY = curve(boxY - 20, boxY + arc, boxY + Math.min(boxHeight, 26), helperArrival) - departure * 20;
     const pulse = clamp((t - .76) / .2);
     movePointer(lead, leadX, leadY, opacity, mix(-24, 0, arrival) - departure * 20, pulse);
     movePointer(helper, helperX, helperY, opacity * clamp((t - .025) / .07) * .9, 22 * (1 - helperArrival) + departure * 24, pulse);
-
-    // Short alignment guides connect the two builders while they draw; no screen-wide clutter.
-    horizontal.style.transform = `translate3d(${x - 15}px,${endY}px,0)`;
-    horizontal.style.width = `${Math.max(0, Math.min(width + 30, endX - x + 30))}px`;
-    vertical.style.transform = `translate3d(${endX}px,${y - 15}px,0)`;
-    vertical.style.height = `${Math.max(0, endY - y + 30)}px`;
-    const guideOpacity = boxOpacity * .22;
-    horizontal.style.opacity = vertical.style.opacity = guideOpacity.toFixed(3);
+    if (finisher) {
+      const joined = ease((t - .12) / .35);
+      const finishX = curve(boxX + Math.min(boxWidth, 160), boxX + Math.min(boxWidth, 120), endX - 18, joined);
+      const finishY = curve(boxY + Math.min(boxHeight, 50) + 26, endY + 28, endY + 16, joined);
+      movePointer(finisher, finishX, finishY - departure * 18, opacity * clamp((t - .12) / .09) * .85, -18 + joined * 12, clamp((t - .6) / .23));
+    }
+    const strokeWidth = Math.min(boxWidth, phone.matches ? 46 : 72);
+    stitch.style.width = `${strokeWidth}px`;
+    stitch.style.transform = `translate3d(${Math.max(boxX, endX - strokeWidth)}px,${Math.min(boxY + boxHeight + 5, endY + 24)}px,0) scaleX(${ease((t - .52) / .23)})`;
+    stitch.style.opacity = (boxOpacity * (job.mode === 'draw' ? 0 : .65)).toFixed(3);
     trail.path.setAttribute('d', trailPath(job.history.lead, leadX, leadY, now));
     echo.setAttribute('d', trailPath(job.history.helper, helperX, helperY, now));
     trail.node.style.opacity = (opacity * (phone.matches ? .32 : .52)).toFixed(3);
@@ -234,7 +242,7 @@ export function mountCursorAssembly() {
     const revealLight = clamp((t - .19) / .06) * (1 - ease((t - .67) / .12));
     scanBeam.style.transform = `translate3d(${endX.toFixed(2)}px,${boxY.toFixed(2)}px,0)`;
     scanBeam.style.height = `${Math.min(boxHeight, innerHeight).toFixed(2)}px`;
-    scanBeam.style.opacity = (revealLight * (job.mode === 'type' ? .25 : .75)).toFixed(3);
+    scanBeam.style.opacity = (revealLight * (job.mode === 'type' ? 0 : .5)).toFixed(3);
     const caretHeight = clamp(boxHeight * .58, 16, phone.matches ? 42 : 78);
     caret.style.height = `${caretHeight.toFixed(2)}px`;
     caret.style.transform = `translate3d(${endX.toFixed(2)}px,${(endY - caretHeight * .75).toFixed(2)}px,0)`;
@@ -265,7 +273,7 @@ export function mountCursorAssembly() {
       // Read geometry in one batch, before any clip/translation writes.
       jobs.forEach(job => {
         if (job.state === 'building' || job.state === 'queued' || (scan && job.state === 'pending')) {
-          measured.set(job, { bounds: job.node.getBoundingClientRect(), lines: job.lines.map(line => line.node.getBoundingClientRect()) });
+          measured.set(job, { bounds: job.node.getBoundingClientRect(), lines: job.mode === 'type' ? measureTextLines(job.node) : [] });
         }
       });
       scan = false;

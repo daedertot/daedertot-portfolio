@@ -200,15 +200,19 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.crew-guide-h, .crew-guide-v {
+.crew-stitch {
   position: absolute;
   top: 0;
   left: 0;
   opacity: 0;
   transform-origin: 0 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, currentColor 35%, #fff9);
+  box-shadow: 0 0 7px color-mix(in srgb, currentColor 28%, transparent);
 }
-.crew-guide-h { height: 0; border-top: 1px dashed currentColor; }
-.crew-guide-v { width: 0; border-left: 1px dashed currentColor; }
+
+.contact-section > .eyebrow { width: fit-content; max-width: 100%; }
 
 /* The assembly engine owns these pieces; prevent competing entry animations. */
 .dt-scroll-ready .cursor-assembly-group.dt-scene-enter {

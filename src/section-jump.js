@@ -1,5 +1,4 @@
 import './section-jump.css';
-import { createCursorArt } from './cursor-art.js';
 
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const LABELS = { home: 'Home', work: 'The games', about: 'About me', contact: 'Let’s talk' };
@@ -58,17 +57,20 @@ export function mountSectionJumps() {
     current = null;
     cancelAnimationFrame(frame);
     frame = 0;
-    const bounds = journey.target.getBoundingClientRect();
+    // Anchor the arrival accent to the content, never the edge of a wide monitor.
+    const heading = [...journey.target.querySelectorAll('h1, h2')]
+      .map(node => node.getBoundingClientRect())
+      .find(bounds => bounds.width > 0 && bounds.height > 0 && bounds.top < innerHeight && bounds.bottom > 0);
+    const bounds = heading || journey.target.getBoundingClientRect();
     overlay.classList.add('jump-arrived');
     journey.kicker.textContent = 'RIGHT HERE';
     journey.meter.style.transform = 'scaleX(1)';
-    const landing = element('jump-landing', overlay);
-    const inset = phone.matches ? 14 : Math.min(65, innerWidth * .04);
-    landing.style.left = `${inset}px`;
-    landing.style.width = `${innerWidth - inset * 2}px`;
-    landing.style.top = `${clamp(bounds.top + 12, 16, innerHeight * .45)}px`;
-    landing.style.height = `${Math.max(90, Math.min(bounds.height - 24, innerHeight * .65))}px`;
-    for (let i = 0; i < 4; i++) element('jump-landing-corner', landing);
+    const landing = element('jump-arrival-accent', overlay);
+    const inset = phone.matches ? 16 : 24;
+    const width = Math.min(200, bounds.width, innerWidth - inset * 2);
+    landing.style.left = `${clamp(bounds.left, inset, innerWidth - inset - width)}px`;
+    landing.style.width = `${Math.max(0, width)}px`;
+    landing.style.top = `${clamp(heading ? bounds.bottom + 8 : bounds.top + 12, inset, innerHeight - 24)}px`;
     emit('arrive', journey.target);
     if (journey.focus) {
       const addedTabIndex = !journey.target.hasAttribute('tabindex');
@@ -96,19 +98,6 @@ export function mountSectionJumps() {
     const distance = Math.abs(current.goal - current.startY);
     const progress = distance < 3 ? 1 : clamp(Math.abs(y - current.startY) / distance);
     current.meter.style.transform = `scaleX(${Math.max(.04, progress)})`;
-    const phase = clamp((now - current.started) / 420);
-    const direction = current.goal >= current.startY ? 1 : -1;
-    const travel = distance < 3 ? phase : progress;
-    const centerX = innerWidth - (phone.matches ? 40 : 85);
-    const startY = direction > 0 ? innerHeight * .17 : innerHeight * .76;
-    const endY = direction > 0 ? innerHeight * .76 : innerHeight * .17;
-    current.pointers.forEach((pointer, index) => {
-      const delayed = clamp(travel - index * .085);
-      const x = centerX - index * (phone.matches ? 21 : 35) - Math.sin(delayed * Math.PI) * (phone.matches ? 20 : 45);
-      const pointerY = startY + (endY - startY) * delayed + index * direction * 17;
-      pointer.style.transform = `translate3d(${x}px,${pointerY}px,0) rotate(${direction > 0 ? 152 : -12}deg)`;
-      pointer.style.opacity = `${clamp(phase * 3 - index * .3) * (1 - progress * .24)}`;
-    });
     const elapsed = now - current.started;
     const nearGoal = Math.abs(y - current.goal) < 5;
     // scrollend is progressively enhanced; stable native position also works on older browsers.
@@ -135,7 +124,6 @@ export function mountSectionJumps() {
     const goal = goalFor(target);
     overlay = element('section-flight', document.body, 'div');
     overlay.setAttribute('aria-hidden', 'true');
-    overlay.dataset.direction = goal >= scrollY ? 'down' : 'up';
     const capsule = element('jump-capsule', overlay);
     element('jump-status-dot', capsule);
     const copy = element('jump-copy', capsule);
@@ -145,15 +133,7 @@ export function mountSectionJumps() {
     const number = element('jump-number', capsule);
     number.textContent = `0${Object.keys(LABELS).indexOf(target.id) + 1}`;
     const meter = element('jump-meter', capsule);
-    const pointers = Array.from({ length: phone.matches ? 2 : 3 }, (_, index) => {
-      const pointer = element('jump-pointer', overlay);
-      pointer.style.setProperty('--jump-color', ['#d8ff74', '#b99aff', '#83dcea'][index]);
-      createCursorArt(pointer);
-      return pointer;
-    });
-    element('jump-edge jump-edge-left', overlay);
-    element('jump-edge jump-edge-right', overlay);
-    current = { target, focus, started, startY: scrollY, lastY: scrollY, lastMovement: started, goal, moved: false, ended: false, pointers, kicker, meter };
+    current = { target, focus, started, startY: scrollY, lastY: scrollY, lastMovement: started, goal, moved: false, ended: false, kicker, meter };
     emit('start', target);
     frame = requestAnimationFrame(render);
   }
