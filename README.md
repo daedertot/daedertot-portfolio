@@ -45,6 +45,16 @@ Game names and artwork remain the property of their respective creators. This is
 
 Edit the source content and styling, run `pnpm build`, and push to `main`. Keep the lockfile committed for repeatable deployment. Do not commit `node_modules/` or the generated `dist/` directory.
 
+### Automatic game statistics
+
+The gallery fetches current concurrent players (`playing`) and cumulative visits (`visits`, displayed as **Total plays**) from Roblox's public game data through `games.roproxy.com/v1/games`. RoProxy provides the browser CORS support required by the static GitHub Pages site. It is a third-party public proxy; no Roblox login, API key, cookies, or other credentials are sent.
+
+All universe IDs in `games-research.json` are requested together on page load and every minute while the page is visible. Roblox may update cumulative visits less frequently than current players. The old manually entered average CCU figures are no longer used. Adding a game with its universe ID automatically includes its stats.
+
+Requests time out after 12 seconds and back off to at most five-minute retries during outages. Last known values are cached locally for up to 24 hours and explicitly labeled when offline or stale; unavailable values appear as a dash, never a fabricated zero. Exact counts are available in the card's accessible description and the numbers' hover titles. Polling pauses in hidden tabs and resumes when the visitor returns or reconnects.
+
+Run the data validation and error-handling checks with `node --test tests/game-stats*.test.js`.
+
 ## Interaction design
 
 - Original avatar portrait with a precise cursor vortex, directional particle glints, and spring return.
