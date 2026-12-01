@@ -163,3 +163,47 @@ test('disposal restores pre-existing paint styles and removes event-driven work'
   assert.equal(env.body.children.length, 1);
   assert.equal(env.frames.size, 0);
 });
+
+test('mobile builders advance their visible queue and clean up finite trails and finishing effects after scrolling', t => {
+  const env = environment(t, {
+    selectors: ['#hero-title', '.hero-description', '.hero-actions', '.hero-art'], mobile: true,
+  });
+  env.nodes[2].style.translate = '2px 3px';
+  env.nodes[3].style.clipPath = 'inset(0 2px 0 0)';
+  const originals = env.nodes.map(node => ({ text: node.textContent, clip: node.style.clipPath, translate: node.style.translate }));
+  const dispose = env.mount();
+  const descendants = node => [node, ...node.children.flatMap(descendants)];
+  function assertFinitePaint() {
+    for (const node of descendants(env.body)) {
+      const paint = [...Object.values(node.style), ...Object.values(node.attributes)].join(' ');
+      assert.doesNotMatch(paint, /NaN|Infinity/, 'scrolling must not leave invalid cursor coordinates');
+    }
+  }
+
+  for (const time of [0, 120, 320, 560, 880, 1120, 1280]) {
+    env.step(time);
+    assertFinitePaint();
+  }
+  assert.ok(env.frames.size > 0, 'visible queued pieces must continue when both type builders finish together');
+  env.step(1296);
+  assert.equal(env.nodes[2].dataset.buildState, 'building');
+  assert.equal(env.nodes[3].dataset.buildState, 'building');
+
+  for (const time of [1340, 1500, 1780, 2090, 2470]) {
+    globalThis.scrollY += 8;
+    env.nodes.forEach(node => { node.bounds.top -= 8; });
+    env.window.dispatchEvent(new Event('scroll'));
+    env.step(time);
+    assertFinitePaint();
+  }
+  assert.ok(descendants(env.body).some(node => node.className === 'crew-spark'), 'the finishing effects were exercised');
+  dispose();
+  env.window.dispatchEvent(new Event('scroll'));
+  assert.equal(env.frames.size, 0);
+  assert.deepEqual(env.body.children, env.nodes, 'no cursor, trail, beam, or spark survives disposal');
+  env.nodes.forEach((node, index) => {
+    assert.equal(node.textContent, originals[index].text);
+    assert.equal(node.style.clipPath, originals[index].clip);
+    assert.equal(node.style.translate, originals[index].translate);
+  });
+});
