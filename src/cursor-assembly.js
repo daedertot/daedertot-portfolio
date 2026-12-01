@@ -1,4 +1,5 @@
 import './cursor-assembly.css';
+import { createCursorArt } from './cursor-art.js';
 
 const COLORS = ['#d8ff74', '#b99aff', '#83dcea', '#f4a8bd'];
 const PIECES = [
@@ -31,7 +32,7 @@ export function mountCursorAssembly() {
   overlay.className = 'cursor-crew';
   overlay.setAttribute('aria-hidden', 'true');
   const jobs = [], active = new Set(), groupClasses = new Set();
-  let frame = 0, disposed = false, scan = true, scrollSpeed = 0;
+  let frame = 0, disposed = false, scan = true, scrollSpeed = 0, jumping = false;
   let previousY = scrollY, previousTime = performance.now();
   let observer;
 
@@ -56,8 +57,7 @@ export function mountCursorAssembly() {
   }
   function pointer(parent, helper = false, lead = false) {
     const node = element(`crew-pointer${helper ? ' crew-helper' : ''}`, parent);
-    const arrow = svg(node, 'crew-arrow', 'M1 1 5 25 11 18 16 28 21 25 15 16 25 15Z');
-    arrow.node.setAttribute('viewBox', '0 0 28 32');
+    createCursorArt(node);
     const pulse = element('crew-pulse', node);
     if (lead) element('crew-tag', node).textContent = 'DaederTot';
     return { node, pulse };
@@ -67,6 +67,10 @@ export function mountCursorAssembly() {
     job.node.style.translate = job.original.translate;
     job.lines.forEach(({ node, clip }) => { node.style.clipPath = clip; });
     job.dx = job.dy = 0;
+  }
+  function hidePiece(job) {
+    if (job.lines.length) job.lines.forEach(line => { line.node.style.clipPath = 'inset(0 100% 0 0)'; });
+    else job.node.style.clipPath = 'inset(0 100% 0 0)';
   }
   function finish(job) {
     if (job.state === 'done') return;
@@ -97,8 +101,9 @@ export function mountCursorAssembly() {
     job.node.dataset.buildState = 'building';
     job.start = now;
     job.duration = (job.mode === 'draw' ? 1750 : job.mode === 'type' ? 1450 : 1550)
-      * (phone.matches ? .88 : 1) * (scrollSpeed > 1.8 ? .72 : 1);
+      * (phone.matches ? .88 : 1) * (job.replay ? .8 : scrollSpeed > 1.8 ? .72 : 1);
     const task = element('crew-task', overlay, 'div');
+    if (job.replay) task.dataset.replay = 'true';
     task.style.setProperty('--crew-color', COLORS[job.index % COLORS.length]);
     const trail = svg(task, 'crew-trail', '');
     const echo = document.createElementNS(svgNS, 'path');
@@ -161,9 +166,9 @@ export function mountCursorAssembly() {
     const width = bounds.width, height = bounds.height;
     const offset = phone.matches ? 14 : 42;
     const placed = spring((t - .2) / .52);
-    job.dx = job.mode === 'place' ? (job.index % 2 ? -offset : offset) * (1 - placed) : 0;
-    job.dy = job.mode === 'place' ? 20 * (1 - placed) : 0;
-    if (job.mode === 'place') job.node.style.translate = `${job.dx.toFixed(2)}px ${job.dy.toFixed(2)}px`;
+    job.dx = job.mode === 'place' && !job.replay ? (job.index % 2 ? -offset : offset) * (1 - placed) : 0;
+    job.dy = job.mode === 'place' && !job.replay ? 20 * (1 - placed) : 0;
+    if (job.mode === 'place' && !job.replay) job.node.style.translate = `${job.dx.toFixed(2)}px ${job.dy.toFixed(2)}px`;
     const x = left + job.dx, y = top + job.dy;
     let endX = x + width * building, endY = y + height * building;
     let boxX = x, boxY = y, boxWidth = width, boxHeight = height;
@@ -175,7 +180,7 @@ export function mountCursorAssembly() {
         const index = Math.min(job.lines.length - 1, Math.floor(typed * job.lines.length));
         job.lines.forEach((line, i) => {
           const amount = clamp(typed * job.lines.length - i);
-          line.node.style.clipPath = `inset(-8px ${(100 - amount * 100).toFixed(2)}% -8px -8px)`;
+          if (!job.replay) line.node.style.clipPath = `inset(-8px ${(100 - amount * 100).toFixed(2)}% -8px -8px)`;
         });
         const line = lineBounds[index];
         const amount = clamp(typed * job.lines.length - index);
@@ -185,18 +190,18 @@ export function mountCursorAssembly() {
           endY = line.top + line.height * .68;
         }
       } else {
-        job.node.style.clipPath = `inset(-8px ${(100 - typed * 100).toFixed(2)}% -8px -8px)`;
+        if (!job.replay) job.node.style.clipPath = `inset(-8px ${(100 - typed * 100).toFixed(2)}% -8px -8px)`;
         endX = x + width * typed;
         endY = y + height * .65;
       }
     } else if (job.mode === 'draw') {
       const horizontalProgress = ease((t - .2) / .5);
-      job.node.style.clipPath = `inset(0 ${(100 - horizontalProgress * 100).toFixed(2)}% ${(100 - building * 100).toFixed(2)}% 0 round 4px)`;
+      if (!job.replay) job.node.style.clipPath = `inset(0 ${(100 - horizontalProgress * 100).toFixed(2)}% ${(100 - building * 100).toFixed(2)}% 0 round 4px)`;
       endX = x + width * horizontalProgress;
       boxWidth = Math.max(3, width * horizontalProgress);
       boxHeight = Math.max(3, height * building);
     } else {
-      job.node.style.clipPath = `inset(0 0 ${(100 - ease((t - .12) / .3) * 100).toFixed(2)}% 0 round 4px)`;
+      if (!job.replay) job.node.style.clipPath = `inset(0 0 ${(100 - ease((t - .12) / .3) * 100).toFixed(2)}% 0 round 4px)`;
       endX = x + width; endY = y + height;
     }
 
@@ -253,7 +258,7 @@ export function mountCursorAssembly() {
 
   function render(now) {
     frame = 0;
-    if (disposed || document.hidden) return;
+    if (disposed || document.hidden || jumping) return;
     try {
       const viewport = innerHeight;
       const measured = new Map();
@@ -295,7 +300,37 @@ export function mountCursorAssembly() {
     }
   }
   function wake() {
-    if (!disposed && !frame && !document.hidden) frame = requestAnimationFrame(render);
+    if (!disposed && !frame && !document.hidden && !jumping) frame = requestAnimationFrame(render);
+  }
+
+  function startJump() {
+    jumping = true;
+    cancelAnimationFrame(frame); frame = 0;
+    [...active].forEach(finish);
+    // Travel past readable content, not half-built sections or a swarm chasing the viewport.
+    jobs.forEach(restorePiece);
+  }
+  function resumeAfterJump(target) {
+    if (disposed) return;
+    jumping = false;
+    const now = performance.now();
+    const geometry = jobs.map(job => ({ job, bounds: job.node.getBoundingClientRect() }));
+    geometry.forEach(({ job, bounds }) => {
+      const visible = bounds.top < innerHeight * .96 && bounds.bottom > 0 && bounds.width > 0;
+      const atDestination = target && (target === job.node || target.contains(job.node));
+      if (visible && (atDestination || job.state !== 'done')) {
+        // Arrival crews trace the real, readable content; revisiting never erases it.
+        restorePiece(job);
+        job.replay = true;
+        job.state = 'queued'; job.queuedAt = now;
+        job.node.dataset.buildState = 'queued';
+      } else if (job.state !== 'done') {
+        if (bounds.bottom <= 0 || visible) finish(job);
+        else { job.state = 'pending'; job.replay = false; hidePiece(job); }
+      }
+    });
+    previousY = scrollY; previousTime = now; scrollSpeed = 0;
+    scan = true; wake();
   }
 
   try {
@@ -308,8 +343,7 @@ export function mountCursorAssembly() {
       node.classList.add('cursor-assembly-piece', 'dt-scene-entered');
       node.dataset.buildState = 'pending';
       // Keep the existing layout and accessible text; only its visual paint is revealed.
-      if (lines.length) lines.forEach(line => { line.node.style.clipPath = 'inset(0 100% 0 0)'; });
-      else node.style.clipPath = 'inset(0 100% 0 0)';
+      hidePiece(job);
       let parent = node.parentElement;
       while (parent && parent !== document.body) {
         if (parent.classList.contains('dt-scene-enter')) {
@@ -336,6 +370,9 @@ export function mountCursorAssembly() {
       scan = true; wake();
     }, { passive: true });
     listen(window, 'resize', () => { scan = true; wake(); }, { passive: true });
+    listen(document, 'dt:jump-start', startJump);
+    listen(document, 'dt:jump-arrive', event => resumeAfterJump(event.detail?.target));
+    listen(document, 'dt:jump-cancel', () => resumeAfterJump());
     listen(document, 'visibilitychange', () => {
       cancelAnimationFrame(frame); frame = 0;
       if (document.hidden) [...active].forEach(finish);

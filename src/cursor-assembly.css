@@ -22,14 +22,14 @@
   position: absolute;
   top: 0;
   left: 0;
-  border: 1px solid currentColor;
-  border-radius: 2px;
-  background-color: color-mix(in srgb, currentColor 2%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 72%, transparent);
+  border-radius: 4px;
+  background-color: color-mix(in srgb, currentColor 1.5%, transparent);
   background-image:
-    linear-gradient(color-mix(in srgb, currentColor 5%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, currentColor 5%, transparent) 1px, transparent 1px);
-  background-size: 22px 22px;
-  box-shadow: 0 0 0 1px #10101438, 0 0 22px color-mix(in srgb, currentColor 10%, transparent),
+    linear-gradient(color-mix(in srgb, currentColor 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, currentColor 3%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+  box-shadow: 0 0 0 1px #10101438, 0 0 20px color-mix(in srgb, currentColor 8%, transparent),
     inset 0 0 18px color-mix(in srgb, currentColor 3%, transparent);
   opacity: 0;
   transform-origin: 0 0;
@@ -38,10 +38,10 @@
   position: absolute;
   width: 6px;
   height: 6px;
-  border: 1px solid currentColor;
-  border-radius: 1px;
-  background: color-mix(in srgb, currentColor 16%, #151519);
-  box-shadow: 0 0 0 1px #10101470, 0 0 8px color-mix(in srgb, currentColor 34%, transparent);
+  border: 1px solid #fffff4b3;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px #101014a8, 0 0 7px color-mix(in srgb, currentColor 24%, transparent);
 }
 .crew-handle[data-corner="tl"] { top: -3px; left: -3px; }
 .crew-handle[data-corner="tr"] { top: -3px; right: -3px; }
@@ -52,8 +52,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 25px;
-  height: 31px;
+  width: 27px;
+  height: 34px;
   opacity: 0;
   transform-origin: 0 0;
   will-change: transform, opacity;
@@ -64,27 +64,34 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: currentColor;
-  stroke: #fffdf7;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 2px 3px #0009);
+  filter: drop-shadow(0 2px 2px #0007);
 }
-.crew-helper { width: 21px; height: 27px; }
+.crew-helper { width: 23px; height: 29px; }
 .crew-tag {
   position: absolute;
-  top: 23px;
-  left: 17px;
-  padding: 5px 8px 6px;
-  border: 1px solid color-mix(in srgb, var(--crew-color) 78%, #fff);
-  border-radius: 0 7px 7px 7px;
-  background: var(--crew-color);
-  color: #151519;
-  box-shadow: 0 3px 10px #0003;
-  font: 700 11px/1 var(--body, Arial, sans-serif);
-  letter-spacing: .1px;
+  top: 27px;
+  left: 21px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--crew-color) 40%, #35333f);
+  border-radius: 3px 8px 8px 8px;
+  background: linear-gradient(135deg, #2d2a35f5, #131217f5);
+  color: #faf9f4;
+  box-shadow: 0 3px 10px #0004, inset 0 1px #ffffff10;
+  font: 600 10px/1 var(--body, Arial, sans-serif);
+  letter-spacing: .15px;
   white-space: nowrap;
+}
+.crew-tag::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: var(--crew-color);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--crew-color) 40%, transparent);
 }
 .crew-pulse {
   position: absolute;
@@ -92,9 +99,9 @@
   left: -8px;
   width: 16px;
   height: 16px;
-  border: 1px solid currentColor;
+  border: 1px solid color-mix(in srgb, currentColor 80%, #fff);
   border-radius: 50%;
-  background: color-mix(in srgb, currentColor 9%, transparent);
+  background: color-mix(in srgb, currentColor 4%, transparent);
   opacity: 0;
   transform-origin: center;
 }
@@ -109,10 +116,10 @@
 .crew-trail path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.3;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 45%, transparent));
+  filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 32%, transparent));
 }
 .crew-trail .crew-trail-echo { stroke-width: 1; opacity: .45; filter: none; }
 
@@ -175,10 +182,11 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border: 1px solid currentColor;
+  border: 1px solid color-mix(in srgb, currentColor 72%, #fff);
   border-radius: 50%;
-  background: #101014ed;
-  box-shadow: 0 0 14px color-mix(in srgb, currentColor 22%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, currentColor 14%, #1a1920), #111116);
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 6%, transparent),
+    0 3px 8px #0003, inset 0 1px #ffffff12;
   opacity: 0;
   transform-origin: center;
   z-index: 3;
@@ -233,9 +241,9 @@
 }
 
 @media (max-width: 760px) {
-  .crew-pointer { width: 19px; height: 24px; }
-  .crew-helper { width: 17px; height: 22px; }
-  .crew-arrow { stroke-width: 1.6; filter: none; }
+  .crew-pointer { width: 21px; height: 26px; }
+  .crew-helper { width: 18px; height: 23px; }
+  .crew-arrow { filter: none; }
   .crew-tag { display: none; }
   .crew-selection { box-shadow: none; background: none; }
   .crew-handle { width: 5px; height: 5px; box-shadow: none; }
