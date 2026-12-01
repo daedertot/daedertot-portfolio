@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-// Node does not load CSS. Exercise the unchanged production module after removing its CSS import.
+// Load production modules through data URLs so Node needs no CSS loader.
+const art = fs.readFileSync(new URL('../src/cursor-art.js', import.meta.url), 'utf8');
 const source = fs.readFileSync(new URL('../src/cursor-assembly.js', import.meta.url), 'utf8')
-  .replace(/^import '\.\/cursor-assembly\.css';\s*/, '');
+  .replace(/^import '\.\/cursor-assembly\.css';\s*/, '')
+  .replace("'./cursor-art.js'", `'data:text/javascript;base64,${Buffer.from(art).toString('base64')}'`);
 const { mountCursorAssembly } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 class Element {
@@ -206,4 +208,60 @@ test('mobile builders advance their visible queue and clean up finite trails and
     assert.equal(node.style.clipPath, originals[index].clip);
     assert.equal(node.style.translate, originals[index].translate);
   });
+});
+
+function jumpEvent(name, target) {
+  return Object.assign(new Event(`dt:jump-${name}`), { detail: { target } });
+}
+
+test('jump travel exposes real content and suspends builders until arrival', t => {
+  const env = environment(t, { selectors: ['#hero-title', '.hero-art'] });
+  env.nodes[1].bounds.top = 1500;
+  env.mount(); env.step(0);
+  env.document.dispatchEvent(jumpEvent('start', env.nodes[1]));
+  env.window.dispatchEvent(new Event('scroll'));
+  assert.equal(env.frames.size, 0, 'builders must not compete with the jump escort');
+  env.nodes.forEach(node => assert.equal(node.style.clipPath, ''));
+  env.nodes[0].bounds.top = -1500;
+  env.nodes[1].bounds.top = 100;
+  env.document.dispatchEvent(jumpEvent('arrive', env.nodes[1]));
+  env.step(300); env.step(700);
+  assert.equal(env.nodes[1].dataset.buildState, 'building');
+  assert.equal(env.nodes[1].style.clipPath, '', 'arrival should not erase readable content');
+  env.step(2500);
+  assert.equal(env.frames.size, 0);
+});
+
+test('a finished destination gets a fresh decorative crew on every revisit', t => {
+  const env = environment(t);
+  env.mount(); env.step(0); env.step(2000);
+  for (const time of [3000, 6000]) {
+    env.document.dispatchEvent(jumpEvent('start', env.nodes[0]));
+    env.document.dispatchEvent(jumpEvent('arrive', env.nodes[0]));
+    env.step(time); env.step(time + 350);
+    assert.equal(env.nodes[0].dataset.buildState, 'building');
+    assert.equal(env.nodes[0].style.clipPath, '');
+    env.step(time + 1500);
+    assert.equal(env.nodes[0].dataset.buildState, 'done');
+    assert.equal(env.frames.size, 0);
+  }
+});
+
+test('cancelled jumps restore native-scroll assembly for unseen sections', t => {
+  const env = environment(t, { selectors: ['#hero-title', '.hero-art'] });
+  env.nodes[1].bounds.top = 1500;
+  env.mount(); env.step(0);
+  env.document.dispatchEvent(jumpEvent('start', env.nodes[1]));
+  env.document.dispatchEvent(jumpEvent('cancel'));
+  env.step(100);
+  assert.equal(env.nodes[0].style.clipPath, '');
+  assert.equal(env.nodes[1].dataset.buildState, 'pending');
+  assert.equal(env.frames.size, 0);
+  env.nodes[1].bounds.top = 100;
+  env.window.dispatchEvent(new Event('scroll'));
+  env.step(500);
+  assert.equal(env.nodes[1].dataset.buildState, 'building');
+  env.step(2500);
+  assert.equal(env.nodes[1].style.clipPath, '');
+  assert.equal(env.frames.size, 0);
 });
