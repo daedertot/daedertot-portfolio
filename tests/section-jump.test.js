@@ -2,10 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-// Keep browser behavior intact; the shared SVG is a visual dependency, not part of navigation.
+// Node does not load CSS; exercise the production navigation without a CSS loader.
 const source = fs.readFileSync(new URL('../src/section-jump.js', import.meta.url), 'utf8')
-  .replace(/^import '\.\/section-jump\.css';\s*/, '')
-  .replace(/import \{ createCursorArt \} from '\.\/cursor-art\.js';/, 'const createCursorArt = () => {};');
+  .replace(/^import '\.\/section-jump\.css';\s*/, '');
 const { mountSectionJumps, samePageFragment } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 class Element extends EventTarget {
@@ -20,13 +19,17 @@ class Element extends EventTarget {
     this.classList = { add: (...values) => values.forEach(value => this.classes.add(value)) };
     this.documentTop = 0;
     this.height = 700;
+    this.left = 40;
+    this.width = 1000;
+    this.headings = [];
   }
   append(node) { this.children.push(node); node.parentElement = this; }
   remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(node => node !== this); }
   setAttribute(key, value) { this.attributes[key] = value; }
   hasAttribute(key) { return key in this.attributes; }
   removeAttribute(key) { delete this.attributes[key]; }
-  getBoundingClientRect() { return { top: this.documentTop - scrollY, bottom: this.documentTop + this.height - scrollY, height: this.height }; }
+  getBoundingClientRect() { return { top: this.documentTop - scrollY, bottom: this.documentTop + this.height - scrollY, height: this.height, left: this.left, width: this.width }; }
+  querySelectorAll() { return this.headings; }
   closest(selector) { return selector === 'a[href]' && this.href ? this : null; }
   focus(options) { this.focusOptions = options; }
 }
@@ -119,6 +122,47 @@ test('native anchor navigation remains untouched and arrival restores keyboard c
   assert.equal(env.body.children.length, 0);
   env.nodes.contact.dispatchEvent(new Event('blur'));
   assert.equal(env.nodes.contact.hasAttribute('tabindex'), false);
+});
+
+test('wide-screen jumps keep travel clear and place a short accent beneath the visible heading', t => {
+  const env = environment(t);
+  globalThis.innerWidth = 3289;
+  const hiddenHeading = new Element();
+  hiddenHeading.documentTop = 1000;
+  const heading = new Element();
+  Object.assign(heading, { documentTop: 3150, height: 180, left: 750, width: 900 });
+  env.nodes.contact.headings = [hiddenHeading, heading];
+  env.mount(); env.click('contact');
+  const overlay = env.body.children[0];
+  assert.deepEqual(overlay.children.map(node => node.className), ['jump-capsule'], 'travel adds no cursors or beams at the viewport edge');
+  env.step(200, 3000); env.step(350, 3000);
+  assert.deepEqual(overlay.children.map(node => node.className), ['jump-capsule', 'jump-arrival-accent']);
+  const accent = overlay.children[1];
+  assert.equal(accent.style.left, '750px');
+  assert.equal(accent.style.top, '338px');
+  assert.equal(accent.style.width, '200px', 'the accent must not span the wide heading or screen');
+  assert.equal(accent.children.length, 0, 'arrival adds no selection-box corners');
+  env.finishTimers();
+  assert.equal(env.body.children.length, 0);
+});
+
+test('phone arrival accents stay inside the viewport and fall back safely without a visible heading', t => {
+  const env = environment(t, { mobile: true });
+  const heading = new Element();
+  Object.assign(heading, { documentTop: 3100, height: 60, left: 360, width: 100 });
+  env.nodes.contact.headings = [heading];
+  env.mount(); env.click('contact');
+  env.step(200, 3000); env.step(350, 3000);
+  let accent = env.body.children[0].children[1];
+  assert.equal(accent.style.left, '274px');
+  assert.equal(accent.style.width, '100px');
+  assert.equal(accent.style.top, '168px');
+  heading.documentTop = 1000;
+  env.click('contact'); env.step(600, 3000);
+  accent = env.body.children[0].children[1];
+  assert.equal(accent.style.left, '40px');
+  assert.equal(accent.style.width, '200px');
+  assert.equal(accent.style.top, '16px');
 });
 
 test('rapid retargeting replaces the old flight and wheel interruption cancels cleanly', t => {

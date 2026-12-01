@@ -4,9 +4,11 @@ import fs from 'node:fs';
 
 // Load production modules through data URLs so Node needs no CSS loader.
 const art = fs.readFileSync(new URL('../src/cursor-art.js', import.meta.url), 'utf8');
+const textBounds = fs.readFileSync(new URL('../src/text-bounds.js', import.meta.url), 'utf8');
 const source = fs.readFileSync(new URL('../src/cursor-assembly.js', import.meta.url), 'utf8')
   .replace(/^import '\.\/cursor-assembly\.css';\s*/, '')
-  .replace("'./cursor-art.js'", `'data:text/javascript;base64,${Buffer.from(art).toString('base64')}'`);
+  .replace("'./cursor-art.js'", `'data:text/javascript;base64,${Buffer.from(art).toString('base64')}'`)
+  .replace("'./text-bounds.js'", `'data:text/javascript;base64,${Buffer.from(textBounds).toString('base64')}'`);
 const { mountCursorAssembly } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 class Element {
@@ -213,6 +215,51 @@ test('mobile builders advance their visible queue and clean up finite trails and
 function jumpEvent(name, target) {
   return Object.assign(new Event(`dt:jump-${name}`), { detail: { target } });
 }
+
+test('short text crews follow the words instead of a wide paragraph box', t => {
+  const env = environment(t, { selectors: ['.contact-section > .eyebrow'] });
+  env.nodes[0].bounds = { left: 30, top: 100, width: 1500, height: 20 };
+  const text = { data: 'MY DMS ARE OPEN.' };
+  env.document.createTreeWalker = () => {
+    let visited = false;
+    return { nextNode() { if (visited) return null; visited = true; return text; } };
+  };
+  env.document.createRange = () => ({
+    setStart() {}, setEnd() {}, detach() {},
+    getClientRects: () => [{ left: 30, top: 102, right: 190, bottom: 118 }],
+  });
+  const descendants = node => [node, ...node.children.flatMap(descendants)];
+  env.mount(); env.step(0); env.step(450); env.step(1000);
+  const nodes = descendants(env.body);
+  assert.equal(nodes.filter(node => node.className?.startsWith('crew-pointer')).length, 3, 'a third content-local cursor joins on desktop');
+  assert.equal(nodes.filter(node => node.className === 'crew-selection').length, 0, 'text has no dragging box');
+  const caret = nodes.find(node => node.className === 'crew-type-caret');
+  const caretX = Number(caret.style.transform.match(/translate3d\(([-\d.]+)/)[1]);
+  assert.ok(caretX >= 30 && caretX <= 190, 'the typing cursor stays inside the 160px text');
+  env.step(2000);
+  assert.equal(env.nodes[0].style.clipPath, '');
+  assert.equal(env.frames.size, 0);
+});
+
+test('scrolling adds unseen details in place without dragging their layout', t => {
+  const env = environment(t, { selectors: ['#hero-title', '.dt-profile-role'] });
+  const detail = env.nodes[1];
+  detail.bounds.top = 1400;
+  detail.style.translate = '2px 3px';
+  env.mount(); env.step(0); env.step(2000);
+  assert.equal(detail.dataset.buildState, 'pending');
+  assert.notEqual(detail.style.clipPath, '');
+  detail.bounds.top = 600;
+  env.window.dispatchEvent(new Event('scroll'));
+  env.step(2300); env.step(2700);
+  assert.equal(detail.dataset.buildState, 'building');
+  assert.equal(detail.style.translate, '2px 3px');
+  const task = env.body.children.find(node => node.className === 'cursor-crew').children[0];
+  assert.equal(task.children.some(node => node.className === 'crew-selection'), false);
+  env.step(4300);
+  assert.equal(detail.style.clipPath, '');
+  assert.equal(env.frames.size, 0);
+});
 
 test('jump travel exposes real content and suspends builders until arrival', t => {
   const env = environment(t, { selectors: ['#hero-title', '.hero-art'] });
