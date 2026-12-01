@@ -85,10 +85,12 @@
     text-align: left;
     letter-spacing: .4px;
   }
-  .game-card .card-ccu { top: 9px; right: 9px; gap: 2px; padding: 8px 10px; border-radius: 8px; box-shadow: none; }
-  .game-card .card-ccu strong { font-size: 27px; }
-  .game-card .card-ccu > span { font-size: 8px; letter-spacing: .8px; }
-  .gallery-snapshot-note { font-size: 10.5px; padding: 0 17px 17px; }
+  .game-card .card-stats { top: 9px; right: 9px; gap: 9px; max-width: calc(100% - 18px); padding: 8px 10px; border-radius: 8px; box-shadow: none; }
+  .game-card .card-stat { min-width: 54px; gap: 4px; }
+  .game-card .card-stat + .card-stat { padding-left: 9px; }
+  .game-card .card-stat strong { font-size: 24px; }
+  .game-card .card-stat > span { font-size: 8px; letter-spacing: .5px; }
+  .gallery-stats-status { font-size: 10.5px; padding: 0 17px 17px; }
   .gallery-bottom {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

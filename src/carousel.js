@@ -27,17 +27,20 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
   const originalTouchAction = carousel.style.touchAction;
   const originalSnapType = carousel.style.scrollSnapType;
 
-  track.innerHTML = games.map((game, index) => `<button type="button" class="game-card" data-index="${index}" aria-label="Select ${escape(game.title)}" aria-description="${escape(game.ccu)} average concurrent players, portfolio snapshot from November 2026" aria-current="false"><img src="${escape(asset(game.optimizedImagePath))}" alt="${escape(game.title)} official game artwork" loading="${index < 3 || index >= count - 2 ? 'eager' : 'lazy'}" draggable="false"><span class="card-overlay"></span><span class="card-ccu" aria-hidden="true"><strong>${escape(game.ccu)}</strong><span>AVG. CCU</span></span><span class="card-label">${escape(game.title.toUpperCase())}</span></button>`).join('');
+  track.innerHTML = games.map((game, index) => `<button type="button" class="game-card" data-index="${index}" data-universe-id="${escape(game.universeId)}" aria-label="Select ${escape(game.title)}" aria-description="Live statistics loading" aria-current="false"><img src="${escape(asset(game.optimizedImagePath))}" alt="${escape(game.title)} official game artwork" loading="${index < 3 || index >= count - 2 ? 'eager' : 'lazy'}" draggable="false"><span class="card-overlay"></span><span class="card-stats" data-game-stats="${escape(game.universeId)}"><span class="card-stat"><strong data-stat="playing">—</strong><span>Playing now</span></span><span class="card-stat"><strong data-stat="visits">—</strong><span>Total plays</span></span></span><span class="card-label">${escape(game.title.toUpperCase())}</span></button>`).join('');
   const cards = [...track.children];
   cards.forEach(card => { card.style.transition = 'none'; });
   const style = document.createElement('style');
   style.textContent = `.game-carousel.is-dragging,.game-carousel.is-dragging .game-card{cursor:grabbing!important}.game-carousel.is-dragging .game-card{user-select:none}.gallery-progress{display:flex;gap:5px;align-items:center;justify-content:center}.gallery-progress button{width:20px;height:24px;background:none;border:0;padding:10px 0;cursor:pointer}.gallery-progress button:before{content:'';display:block;height:3px;background:#ffffff29;border-radius:3px;transition:background .2s,transform .2s}.gallery-progress button[aria-current=true]:before{background:var(--lime,#d8ff74);transform:scaleY(1.4)}.gallery-progress button:hover:before{background:var(--violet,#b99aff)}.game-carousel .game-card{backface-visibility:hidden;-webkit-backface-visibility:hidden}.gallery-wrap[data-dragging=true] .drag-hint{color:var(--lime,#d8ff74)}`;
   carousel.append(style);
   const gallery = carousel.closest('.gallery-wrap');
-  const snapshotNote = document.createElement('p');
-  snapshotNote.className = 'gallery-snapshot-note';
-  snapshotNote.textContent = 'CCU = concurrent players · Average figures from Nov 2026';
-  gallery?.append(snapshotNote);
+  const statsStatus = document.createElement('p');
+  statsStatus.id = 'game-stats-status';
+  statsStatus.className = 'gallery-stats-status';
+  statsStatus.setAttribute('role', 'status');
+  statsStatus.setAttribute('aria-live', 'polite');
+  statsStatus.textContent = 'Fetching live Roblox stats…';
+  gallery?.append(statsStatus);
   const swipeHint = document.createElement('p');
   swipeHint.className = 'mobile-swipe-hint';
   swipeHint.textContent = 'Swipe to explore';
@@ -161,7 +164,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     if (!phoneMode || disposed) return;
     position = phonePosition();
     if (nativeTarget === null) target = Math.round(position);
-    // The title, roles, CCU highlight and dots follow the centered card immediately.
+    // The title, roles and dots follow the centered card immediately.
     commitSelection(Math.round(position), false);
     progress?.style.setProperty('--carousel-progress', String(position / Math.max(1, count - 1)));
   }
@@ -356,7 +359,7 @@ export function mountCarousel(games, asset, { onSelect } = {}) {
     resize.disconnect();
     style.remove();
     swipeHint.remove();
-    snapshotNote.remove();
+    statsStatus.remove();
     carousel.classList.remove('is-dragging');
     gallery?.removeAttribute('data-dragging');
     carousel.style.touchAction = originalTouchAction;
