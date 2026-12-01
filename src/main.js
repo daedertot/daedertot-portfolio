@@ -10,6 +10,7 @@ import { updateExperience } from './experience.js';
 import { mountEffects } from './effects.js';
 import { mountNavigation } from './navigation.js';
 import { mountScrollScenes } from './scroll-scenes.js';
+import { mountCursorAssembly } from './cursor-assembly.js';
 import { mountInteractions } from './interactions.js';
 import research from '../games-research.json';
 import { mountAvatar } from './avatar.js';
@@ -41,5 +42,6 @@ try{mountAvatar(document.querySelector('#avatar-stage'));}catch(error){console.e
 
 mountEffects();
 mountScrollScenes();
+mountCursorAssembly();
 mountNavigation();
 mountInteractions();

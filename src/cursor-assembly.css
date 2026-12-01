@@ -1,0 +1,175 @@
+/* Decorative builders live outside the document flow and never intercept input. */
+.cursor-crew {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  contain: layout style size;
+  isolation: isolate;
+  pointer-events: none !important;
+  user-select: none;
+}
+.cursor-crew *, .cursor-crew *::before, .cursor-crew *::after {
+  pointer-events: none !important;
+}
+.crew-task {
+  --crew-color: #d8ff74;
+  position: absolute;
+  inset: 0;
+  color: var(--crew-color);
+}
+.crew-selection {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+  box-shadow: 0 0 0 1px #10101438, 0 0 18px color-mix(in srgb, currentColor 7%, transparent);
+  opacity: 0;
+  transform-origin: 0 0;
+}
+.crew-handle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  border-radius: 1px;
+  background: #151519;
+  box-shadow: 0 0 0 1px #10101470;
+}
+.crew-handle[data-corner="tl"] { top: -3px; left: -3px; }
+.crew-handle[data-corner="tr"] { top: -3px; right: -3px; }
+.crew-handle[data-corner="bl"] { bottom: -3px; left: -3px; }
+.crew-handle[data-corner="br"] { bottom: -3px; right: -3px; }
+
+.crew-pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 25px;
+  height: 31px;
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+.crew-arrow {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+  stroke: #fffdf7;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 3px #0009);
+}
+.crew-helper { width: 21px; height: 27px; }
+.crew-tag {
+  position: absolute;
+  top: 23px;
+  left: 17px;
+  padding: 5px 8px 6px;
+  border: 1px solid color-mix(in srgb, var(--crew-color) 78%, #fff);
+  border-radius: 0 7px 7px 7px;
+  background: var(--crew-color);
+  color: #151519;
+  box-shadow: 0 3px 10px #0003;
+  font: 700 11px/1 var(--body, Arial, sans-serif);
+  letter-spacing: .1px;
+  white-space: nowrap;
+}
+.crew-pulse {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  opacity: 0;
+  transform-origin: center;
+}
+.crew-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: .3;
+}
+.crew-trail path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.crew-guide-h, .crew-guide-v {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transform-origin: 0 0;
+}
+.crew-guide-h { height: 0; border-top: 1px dashed currentColor; }
+.crew-guide-v { width: 0; border-left: 1px dashed currentColor; }
+
+/* The assembly engine owns these pieces; prevent competing entry animations. */
+.dt-scroll-ready .cursor-assembly-group.dt-scene-enter {
+  opacity: 1;
+  translate: none;
+  transition: none;
+}
+.dt-scroll-ready .cursor-assembly-piece > .gallery-wrap {
+  translate: none;
+  rotate: none;
+  scale: none;
+  opacity: 1;
+}
+.dt-scroll-ready .cursor-assembly-piece[data-build-state].dt-scene-enter {
+  opacity: 1;
+  translate: none;
+  rotate: none;
+  scale: none;
+  transition: none;
+}
+.dt-scroll-ready .cursor-assembly-piece[data-build-state].dt-scene-heading .dt-scene-line {
+  transform: none;
+  transition: none;
+}
+.cursor-assembly-piece.dt-scene-heading .dt-scene-mask { overflow: visible; }
+.dt-scroll-ready .cursor-assembly-piece[data-build-state] .dt-pass-handles > div {
+  opacity: 1;
+  translate: none;
+  transition: none;
+}
+
+@media (max-width: 760px) {
+  .crew-pointer { width: 19px; height: 24px; }
+  .crew-helper { width: 17px; height: 22px; }
+  .crew-arrow { stroke-width: 1.6; filter: none; }
+  .crew-tag { display: none; }
+  .crew-selection { box-shadow: none; background: none; }
+  .crew-handle { width: 5px; height: 5px; box-shadow: none; }
+  .crew-handle[data-corner="tl"] { top: -3px; left: -3px; }
+  .crew-handle[data-corner="tr"] { top: -3px; right: -3px; }
+  .crew-handle[data-corner="bl"] { bottom: -3px; left: -3px; }
+  .crew-handle[data-corner="br"] { bottom: -3px; right: -3px; }
+  .crew-trail { opacity: .2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-crew { display: none !important; }
+  .cursor-assembly-piece[data-build-state] {
+    clip-path: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+    rotate: none !important;
+    scale: none !important;
+    transition: none !important;
+  }
+}
