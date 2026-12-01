@@ -57,6 +57,8 @@ Run the data validation and error-handling checks with `node --test tests/game-s
 
 ## Interaction design
 
+- A decorative crew of SVG cursors assembles headings, draws the game gallery, and places profile/contact details as they enter view. Each piece builds once per visit; up to four pairs work on desktop and two pairs on phones. The effect never captures input or changes native scrolling, completes skipped pieces on fast scroll, reveals focused controls immediately, and disables itself for reduced motion.
+- Cursor assembly is an original implementation inspired by the scroll-build motion shown in [UX Pilot's cursor animation](https://uxpilot.ai/labs/cursor-animation/on-scroll). It does not add external scripts, services, credentials, or dependencies.
 - Original avatar portrait with a precise cursor vortex, directional particle glints, and spring return.
 - Continuous cylinder carousel with drag momentum and spring snapping; keyboard and touch controls.
 - “Surprise me” picks a different experience using the same animated gallery.
