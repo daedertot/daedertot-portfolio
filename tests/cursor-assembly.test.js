@@ -1,0 +1,165 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+// Node does not load CSS. Exercise the unchanged production module after removing its CSS import.
+const source = fs.readFileSync(new URL('../src/cursor-assembly.js', import.meta.url), 'utf8')
+  .replace(/^import '\.\/cursor-assembly\.css';\s*/, '');
+const { mountCursorAssembly } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+
+class Element {
+  constructor() {
+    this.style = { clipPath: '', translate: '', setProperty(name, value) { this[name] = value; } };
+    this.dataset = {};
+    this.attributes = {};
+    this.children = [];
+    this.classes = new Set();
+    this.classList = {
+      add: (...values) => values.forEach(value => this.classes.add(value)),
+      remove: (...values) => values.forEach(value => this.classes.delete(value)),
+      contains: value => this.classes.has(value),
+    };
+    this.textContent = 'Real portfolio content';
+    this.bounds = { left: 30, top: 100, width: 300, height: 100 };
+  }
+  append(child) { this.children.push(child); child.parentElement = this; }
+  remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(child => child !== this); }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  querySelectorAll() { return []; }
+  contains(node) { return this === node || this.children.some(child => child.contains(node)); }
+  getBoundingClientRect() {
+    const [x = 0, y = 0] = this.style.translate.split(' ').map(parseFloat);
+    const left = this.bounds.left + (x || 0), top = this.bounds.top + (y || 0);
+    return { ...this.bounds, left, top, right: left + this.bounds.width, bottom: top + this.bounds.height };
+  }
+}
+
+function environment(t, { selectors = ['#hero-title'], mobile = false } = {}) {
+  const nodes = selectors.map(() => new Element());
+  const body = new Element();
+  nodes.forEach(node => body.append(node));
+  const document = Object.assign(new EventTarget(), {
+    body, hidden: false,
+    querySelectorAll: selector => selectors.flatMap((name, index) => name === selector ? [nodes[index]] : []),
+    createElement: () => new Element(), createElementNS: () => new Element(),
+  });
+  const window = new EventTarget();
+  const reduced = Object.assign(new EventTarget(), { matches: false });
+  const phone = Object.assign(new EventTarget(), { matches: mobile });
+  const frames = new Map();
+  let time = 0, nextFrame = 0, cleanup;
+  class Observer { observe() {} unobserve() {} disconnect() {} }
+  window.IntersectionObserver = Observer;
+  const replacements = {
+    document, window, innerHeight: 900, scrollY: 0,
+    matchMedia: query => query.includes('reduced') ? reduced : phone,
+    performance: { now: () => time }, IntersectionObserver: Observer,
+    requestAnimationFrame: callback => { frames.set(++nextFrame, callback); return nextFrame; },
+    cancelAnimationFrame: id => frames.delete(id),
+  };
+  const descriptors = new Map(Object.keys(replacements).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  for (const [key, value] of Object.entries(replacements)) Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+  t.after(() => {
+    cleanup?.();
+    for (const [key, descriptor] of descriptors) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  return {
+    nodes, body, document, window, reduced, frames,
+    mount() { cleanup = mountCursorAssembly(); return cleanup; },
+    step(at) { time = at; const current = [...frames.values()]; frames.clear(); current.forEach(callback => callback(at)); },
+  };
+}
+
+test('assembly restores real content and stops all frames when finished', t => {
+  const env = environment(t);
+  const originalText = env.nodes[0].textContent;
+  env.mount();
+  env.step(0);
+  assert.equal(env.nodes[0].dataset.buildState, 'building');
+  env.step(2000);
+  assert.equal(env.nodes[0].dataset.buildState, 'done');
+  assert.equal(env.nodes[0].style.clipPath, '');
+  assert.equal(env.nodes[0].textContent, originalText);
+  assert.equal(env.frames.size, 0);
+});
+
+test('queued content outside the viewport does not spin frames and resumes on scroll', t => {
+  const env = environment(t, { selectors: ['#hero-title', '.hero-description', '.hero-actions'], mobile: true });
+  env.mount();
+  env.step(0);
+  assert.equal(env.nodes[2].dataset.buildState, 'pending');
+  env.nodes[0].bounds.top = env.nodes[1].bounds.top = -300;
+  env.nodes[2].bounds.top = 1300;
+  env.step(20);
+  assert.equal(env.frames.size, 0, 'offscreen queued work must sleep until another event');
+  env.nodes[2].bounds.top = 150;
+  const scroll = new Event('scroll', { cancelable: true });
+  env.window.dispatchEvent(scroll);
+  assert.equal(scroll.defaultPrevented, false);
+  env.step(40);
+  assert.equal(env.nodes[2].dataset.buildState, 'building');
+  env.step(2200);
+  assert.equal(env.nodes[2].style.clipPath, '');
+  assert.equal(env.frames.size, 0);
+});
+
+test('keyboard focus immediately reveals a pending piece', t => {
+  const env = environment(t);
+  env.nodes[0].bounds.top = 1300;
+  env.mount();
+  const focus = new Event('focusin');
+  Object.defineProperty(focus, 'target', { value: env.nodes[0] });
+  env.document.dispatchEvent(focus);
+  assert.equal(env.nodes[0].style.clipPath, '');
+  assert.equal(env.nodes[0].dataset.buildState, 'done');
+});
+
+test('switching to reduced motion cancels work and restores every piece', t => {
+  const env = environment(t, { selectors: ['#hero-title', '.hero-actions'] });
+  env.mount();
+  env.step(0);
+  env.reduced.matches = true;
+  env.reduced.dispatchEvent(new Event('change'));
+  assert.equal(env.frames.size, 0);
+  assert.equal(env.body.children.length, env.nodes.length);
+  for (const node of env.nodes) {
+    assert.equal(node.style.clipPath, '');
+    assert.equal(node.style.translate, '');
+    assert.equal(node.classList.contains('cursor-assembly-piece'), false);
+  }
+});
+
+test('hidden tabs finish active pieces without polling and resume pending pieces when visible', t => {
+  const env = environment(t, { selectors: ['#hero-title', '.hero-actions'] });
+  env.nodes[1].bounds.top = 1300;
+  env.mount();
+  env.step(0);
+  env.document.hidden = true;
+  env.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(env.frames.size, 0);
+  assert.equal(env.nodes[0].style.clipPath, '');
+  assert.equal(env.nodes[0].dataset.buildState, 'done');
+  env.nodes[1].bounds.top = 200;
+  env.document.hidden = false;
+  env.document.dispatchEvent(new Event('visibilitychange'));
+  env.step(1000);
+  assert.equal(env.nodes[1].dataset.buildState, 'building');
+  env.step(3000);
+  assert.equal(env.nodes[1].style.clipPath, '');
+  assert.equal(env.frames.size, 0);
+});
+
+test('disposal restores pre-existing paint styles and removes event-driven work', t => {
+  const env = environment(t);
+  env.nodes[0].style.clipPath = 'inset(0 2px 0 0)';
+  const dispose = env.mount();
+  env.step(0);
+  dispose();
+  env.window.dispatchEvent(new Event('scroll'));
+  assert.equal(env.nodes[0].style.clipPath, 'inset(0 2px 0 0)');
+  assert.equal(env.body.children.length, 1);
+  assert.equal(env.frames.size, 0);
+});
