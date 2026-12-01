@@ -57,7 +57,8 @@ Run the data validation and error-handling checks with `node --test tests/game-s
 
 ## Interaction design
 
-- A decorative crew of SVG cursors assembles headings, draws the game gallery, and places profile/contact details as they enter view. Each piece builds once per visit; up to four pairs work on desktop and two pairs on phones. The effect never captures input or changes native scrolling, completes skipped pieces on fast scroll, reveals focused controls immediately, and disables itself for reduced motion.
+- A decorative crew of beveled SVG cursors assembles headings, draws the game gallery, and places profile/contact details as they enter view. Each piece builds on first entry; up to four pairs work on desktop and two pairs on phones. The effect never captures input or changes native scrolling, completes skipped pieces on fast scroll, reveals focused controls immediately, and disables itself for reduced motion.
+- Section links, Back to top, Home/End keys, and fragment-history navigation receive a brief cursor escort, destination capsule, and landing accents. Arrival crews trace the destination even on repeat visits without hiding readable content. Touch, wheel, Tab, and reduced-motion changes interrupt the decoration safely. Native scroll completion uses `scrollend` with a bounded fallback for older browsers; see [MDN's scrollend documentation](https://developer.mozilla.org/en-US/docs/Web/API/Document/scrollend_event).
 - Cursor assembly is an original implementation inspired by the scroll-build motion shown in [UX Pilot's cursor animation](https://uxpilot.ai/labs/cursor-animation/on-scroll). It does not add external scripts, services, credentials, or dependencies.
 - Original avatar portrait with a precise cursor vortex, directional particle glints, and spring return.
 - Continuous cylinder carousel with drag momentum and spring snapping; keyboard and touch controls.
