@@ -24,8 +24,13 @@
   left: 0;
   border: 1px solid currentColor;
   border-radius: 2px;
-  background: color-mix(in srgb, currentColor 3%, transparent);
-  box-shadow: 0 0 0 1px #10101438, 0 0 18px color-mix(in srgb, currentColor 7%, transparent);
+  background-color: color-mix(in srgb, currentColor 2%, transparent);
+  background-image:
+    linear-gradient(color-mix(in srgb, currentColor 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, currentColor 5%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  box-shadow: 0 0 0 1px #10101438, 0 0 22px color-mix(in srgb, currentColor 10%, transparent),
+    inset 0 0 18px color-mix(in srgb, currentColor 3%, transparent);
   opacity: 0;
   transform-origin: 0 0;
 }
@@ -35,8 +40,8 @@
   height: 6px;
   border: 1px solid currentColor;
   border-radius: 1px;
-  background: #151519;
-  box-shadow: 0 0 0 1px #10101470;
+  background: color-mix(in srgb, currentColor 16%, #151519);
+  box-shadow: 0 0 0 1px #10101470, 0 0 8px color-mix(in srgb, currentColor 34%, transparent);
 }
 .crew-handle[data-corner="tl"] { top: -3px; left: -3px; }
 .crew-handle[data-corner="tr"] { top: -3px; right: -3px; }
@@ -52,6 +57,7 @@
   opacity: 0;
   transform-origin: 0 0;
   will-change: transform, opacity;
+  z-index: 4;
 }
 .crew-arrow {
   display: block;
@@ -103,9 +109,88 @@
 .crew-trail path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1;
+  stroke-width: 1.5;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 45%, transparent));
+}
+.crew-trail .crew-trail-echo { stroke-width: 1; opacity: .45; filter: none; }
+
+/* Brief tool accents are positioned by the same finite animation as the crew. */
+.crew-scan, .crew-type-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  background: currentColor;
+  border-radius: 2px;
+  opacity: 0;
+  transform-origin: 0 0;
+  z-index: 2;
+}
+.crew-scan {
+  background: linear-gradient(transparent, #fffdf7 18%, currentColor 50%, #fffdf7 82%, transparent);
+  box-shadow: 0 0 7px color-mix(in srgb, currentColor 65%, transparent);
+}
+.crew-scan::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 1px;
+  width: 14px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 18%, transparent));
+}
+.crew-type-caret {
+  box-shadow: 0 0 9px color-mix(in srgb, currentColor 50%, transparent);
+}
+.crew-type-caret::before, .crew-type-caret::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.crew-type-caret::before { top: 0; }
+.crew-type-caret::after { bottom: 0; }
+.crew-spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 7px color-mix(in srgb, currentColor 55%, transparent);
+  opacity: 0;
+  z-index: 3;
+}
+.crew-lock {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: #101014ed;
+  box-shadow: 0 0 14px color-mix(in srgb, currentColor 22%, transparent);
+  opacity: 0;
+  transform-origin: center;
+  z-index: 3;
+}
+.crew-lock-check {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .crew-guide-h, .crew-guide-v {
   position: absolute;
@@ -159,6 +244,15 @@
   .crew-handle[data-corner="bl"] { bottom: -3px; left: -3px; }
   .crew-handle[data-corner="br"] { bottom: -3px; right: -3px; }
   .crew-trail { opacity: .2; }
+  .crew-trail path { filter: none; stroke-width: 1.2; }
+  .crew-trail .crew-trail-echo { opacity: .3; stroke-width: 1; }
+  .crew-scan { width: 1px; box-shadow: none; }
+  .crew-scan::before { width: 7px; }
+  .crew-type-caret { width: 1.5px; box-shadow: none; }
+  .crew-type-caret::before, .crew-type-caret::after { width: 6px; left: -2px; height: 1.5px; }
+  .crew-spark { width: 3px; height: 2px; box-shadow: none; }
+  .crew-lock { width: 19px; height: 19px; box-shadow: none; }
+  .crew-lock-check { width: 13px; height: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

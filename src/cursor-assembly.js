@@ -14,6 +14,11 @@ const PIECES = [
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const ease = value => 1 - (1 - clamp(value)) ** 3;
 const mix = (a, b, progress) => a + (b - a) * progress;
+const spring = value => {
+  const t = clamp(value);
+  return t === 1 ? 1 : 1 - Math.cos(t * Math.PI * 2.5) * Math.exp(-t * 7);
+};
+const curve = (start, control, end, t) => (1 - t) ** 2 * start + 2 * (1 - t) * t * control + t ** 2 * end;
 const svgNS = 'http://www.w3.org/2000/svg';
 
 /** Small decorative cursor crews assemble real content; scrolling and input stay native. */
@@ -96,13 +101,23 @@ export function mountCursorAssembly() {
     const task = element('crew-task', overlay, 'div');
     task.style.setProperty('--crew-color', COLORS[job.index % COLORS.length]);
     const trail = svg(task, 'crew-trail', '');
+    const echo = document.createElementNS(svgNS, 'path');
+    echo.setAttribute('class', 'crew-trail-echo');
+    trail.node.append(echo);
     const box = element('crew-selection', task);
     ['tl', 'tr', 'bl', 'br'].forEach(corner => { element('crew-handle', box).dataset.corner = corner; });
     const horizontal = element('crew-guide-h', task);
     const vertical = element('crew-guide-v', task);
     const lead = pointer(task, false, job.index % 4 === 0);
     const helper = pointer(task, true);
-    job.visual = { task, trail, box, horizontal, vertical, lead, helper };
+    const scanBeam = element('crew-scan', task);
+    const caret = element('crew-type-caret', task);
+    const lock = element('crew-lock', task);
+    const check = svg(lock, 'crew-lock-check', 'M6 12l4 4 8-8');
+    check.node.setAttribute('viewBox', '0 0 24 24');
+    const sparks = Array.from({ length: phone.matches ? 3 : 6 }, () => element('crew-spark', task));
+    job.visual = { task, trail, echo, box, horizontal, vertical, lead, helper, scanBeam, caret, lock, sparks };
+    job.history = { lead: [], helper: [] };
     active.add(job);
   }
 
@@ -113,20 +128,41 @@ export function mountCursorAssembly() {
     cursor.pulse.style.transform = `scale(${1 + pulse * 2.5})`;
   }
 
+  function trailPath(points, x, y, now) {
+    // Keep a short real movement history. Document-space Y prevents trails stretching on scroll.
+    const last = points[points.length - 1];
+    // A new text line is a jump, not a sweeping beam across the whole heading.
+    if (last && Math.hypot(x - last.x, y + scrollY - last.y) > (phone.matches ? 100 : 240)) points.length = 0;
+    if (!last || Math.hypot(x - last.x, y + scrollY - last.y) > 1 || now - last.time > 45) {
+      points.push({ x, y: y + scrollY, time: now });
+    }
+    while (points.length > (phone.matches ? 6 : 10) || (points[0] && now - points[0].time > 165)) points.shift();
+    while (points.length > 1 && Math.hypot(x - points[0].x, y + scrollY - points[0].y) > (phone.matches ? 50 : 100)) points.shift();
+    if (points.length < 2) return '';
+    let path = `M${points[0].x.toFixed(1)},${(points[0].y - scrollY).toFixed(1)}`;
+    for (let i = 1; i < points.length - 1; i++) {
+      const point = points[i], next = points[i + 1];
+      path += ` Q${point.x.toFixed(1)},${(point.y - scrollY).toFixed(1)} ${((point.x + next.x) / 2).toFixed(1)},${((point.y + next.y) / 2 - scrollY).toFixed(1)}`;
+    }
+    return `${path} L${x.toFixed(1)},${y.toFixed(1)}`;
+  }
+
   function draw(job, bounds, lineBounds, now) {
     const t = clamp((now - job.start) / job.duration);
     if (t >= 1) { finish(job); return; }
     const arrival = ease(t / .2);
+    const helperArrival = ease((t - .025) / .23);
     const building = ease((t - .2) / .57);
     const departure = ease((t - .82) / .18);
     const opacity = clamp(t / .07) * (1 - departure);
-    const { box, lead, helper, horizontal, vertical, trail } = job.visual;
+    const { box, lead, helper, horizontal, vertical, trail, echo, scanBeam, caret, lock, sparks } = job.visual;
     // Reading the previous frame's translation back out keeps destination geometry stable.
     const left = bounds.left - job.dx, top = bounds.top - job.dy;
     const width = bounds.width, height = bounds.height;
     const offset = phone.matches ? 14 : 42;
-    job.dx = job.mode === 'place' ? (job.index % 2 ? -offset : offset) * (1 - building) : 0;
-    job.dy = job.mode === 'place' ? 20 * (1 - building) : 0;
+    const placed = spring((t - .2) / .52);
+    job.dx = job.mode === 'place' ? (job.index % 2 ? -offset : offset) * (1 - placed) : 0;
+    job.dy = job.mode === 'place' ? 20 * (1 - placed) : 0;
     if (job.mode === 'place') job.node.style.translate = `${job.dx.toFixed(2)}px ${job.dy.toFixed(2)}px`;
     const x = left + job.dx, y = top + job.dy;
     let endX = x + width * building, endY = y + height * building;
@@ -170,13 +206,14 @@ export function mountCursorAssembly() {
     box.style.height = `${Math.max(0, boxHeight).toFixed(2)}px`;
     box.style.opacity = (boxOpacity * (job.mode === 'type' ? .45 : .85)).toFixed(3);
     const reach = phone.matches ? 45 : 110;
-    const leadX = mix(x - reach, endX, arrival) + departure * reach * .65;
-    const leadY = mix(y + Math.min(height, 80) + 35, endY, arrival) - departure * 38;
-    const helperX = mix(x + Math.min(width, 160) + reach, x, arrival) - departure * reach * .45;
-    const helperY = mix(y - 55, y, arrival) - departure * 45;
+    const arc = phone.matches ? 30 : 75;
+    const leadX = curve(x - reach, x - reach * .2, endX, arrival) + departure * reach * .65;
+    const leadY = curve(y + Math.min(height, 80) + 35, y - arc, endY, arrival) - departure * 38;
+    const helperX = curve(x + Math.min(width, 160) + reach, x + reach, x, helperArrival) - departure * reach * .45;
+    const helperY = curve(y - 55, y + arc, y, helperArrival) - departure * 45;
     const pulse = clamp((t - .76) / .2);
-    movePointer(lead, leadX, leadY, opacity, mix(-14, 0, arrival) - departure * 13, pulse);
-    movePointer(helper, helperX, helperY, opacity * .9, 12 * (1 - arrival) + departure * 17, pulse);
+    movePointer(lead, leadX, leadY, opacity, mix(-24, 0, arrival) - departure * 20, pulse);
+    movePointer(helper, helperX, helperY, opacity * clamp((t - .025) / .07) * .9, 22 * (1 - helperArrival) + departure * 24, pulse);
 
     // Short alignment guides connect the two builders while they draw; no screen-wide clutter.
     horizontal.style.transform = `translate3d(${x - 15}px,${endY}px,0)`;
@@ -185,8 +222,33 @@ export function mountCursorAssembly() {
     vertical.style.height = `${Math.max(0, endY - y + 30)}px`;
     const guideOpacity = boxOpacity * .22;
     horizontal.style.opacity = vertical.style.opacity = guideOpacity.toFixed(3);
-    trail.path.setAttribute('d', `M${leadX.toFixed(1)},${leadY.toFixed(1)} Q${(leadX - 22).toFixed(1)},${(leadY + 12).toFixed(1)} ${(leadX - 32 * (1 - building)).toFixed(1)},${(leadY + 28 * (1 - building)).toFixed(1)}`);
-    trail.node.style.opacity = (opacity * (1 - building) * .28).toFixed(3);
+    trail.path.setAttribute('d', trailPath(job.history.lead, leadX, leadY, now));
+    echo.setAttribute('d', trailPath(job.history.helper, helperX, helperY, now));
+    trail.node.style.opacity = (opacity * (phone.matches ? .32 : .52)).toFixed(3);
+
+    const revealLight = clamp((t - .19) / .06) * (1 - ease((t - .67) / .12));
+    scanBeam.style.transform = `translate3d(${endX.toFixed(2)}px,${boxY.toFixed(2)}px,0)`;
+    scanBeam.style.height = `${Math.min(boxHeight, innerHeight).toFixed(2)}px`;
+    scanBeam.style.opacity = (revealLight * (job.mode === 'type' ? .25 : .75)).toFixed(3);
+    const caretHeight = clamp(boxHeight * .58, 16, phone.matches ? 42 : 78);
+    caret.style.height = `${caretHeight.toFixed(2)}px`;
+    caret.style.transform = `translate3d(${endX.toFixed(2)}px,${(endY - caretHeight * .75).toFixed(2)}px,0)`;
+    caret.style.opacity = (job.mode === 'type' ? revealLight * .9 : 0).toFixed(3);
+
+    // A single, small burst celebrates the completed placement, then vanishes with the crew.
+    const burst = clamp((t - .74) / .26);
+    const burstOpacity = burst > 0 ? Math.sin(burst * Math.PI) : 0;
+    const lockSize = phone.matches ? 19 : 22;
+    lock.style.transform = `translate3d(${(endX - lockSize / 2).toFixed(2)}px,${(endY - lockSize / 2).toFixed(2)}px,0) scale(${(.72 + ease(burst / .5) * .38).toFixed(3)})`;
+    lock.style.opacity = (burstOpacity * .9).toFixed(3);
+    sparks.forEach((spark, index) => {
+      const angle = index / sparks.length * Math.PI * 2 + job.index * .75;
+      const travel = (phone.matches ? 17 : 30) * ease(burst) * (index % 2 ? 1 : .75);
+      const sparkX = endX + Math.cos(angle) * travel;
+      const sparkY = endY + Math.sin(angle) * travel + burst * burst * 9;
+      spark.style.transform = `translate3d(${sparkX.toFixed(2)}px,${sparkY.toFixed(2)}px,0) rotate(${(angle * 180 / Math.PI + burst * 90).toFixed(1)}deg) scale(${(1 - burst * .65).toFixed(3)})`;
+      spark.style.opacity = (burstOpacity * (1 - burst) * .9).toFixed(3);
+    });
   }
 
   function render(now) {
@@ -220,8 +282,12 @@ export function mountCursorAssembly() {
         const geometry = measured.get(job);
         if (geometry) draw(job, geometry.bounds, geometry.lines, now);
       });
-      // Offscreen queued pieces wake on native scroll/resize/observer events, not an idle loop.
-      if (active.size) wake();
+      // Refill slots after a crew finishes, but let offscreen queued pieces sleep.
+      const waitingVisible = jobs.some(job => {
+        const bounds = measured.get(job)?.bounds;
+        return job.state === 'queued' && bounds && bounds.top < viewport && bounds.bottom > 0;
+      });
+      if (active.size || waitingVisible) wake();
     } catch (error) {
       // Optional decoration must never leave the real portfolio clipped or unusable.
       cleanup();
